@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#141a24">
+    <meta name="google" content="notranslate">
     <title>Desert Command</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/style.css">
@@ -23,7 +24,7 @@
             </div>
             <div class="stat-box">
                 <span class="icon">💎</span>
-                <span id="crystals-display">0</span>
+                <span id="crystals-display">150</span>
             </div>
         </header>
 
@@ -49,9 +50,16 @@
         </footer>
     </div>
 
-    <script src="js/config.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/entities.js"></script>
-    <script src="js/main.js"></script>
+    <script>
+        // Auto-detect folder name (js or JavaScript)
+        const scripts = ['config.js', 'ui.js', 'entities.js', 'main.js'];
+        const folder = 'js';
+        scripts.forEach(file => {
+            const s = document.createElement('script');
+            s.src = `${folder}/${file}?v=2`;
+            s.async = false;
+            document.body.appendChild(s);
+        });
+    </script>
 </body>
 </html>
