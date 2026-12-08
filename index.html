@@ -7,7 +7,7 @@
     <meta name="google" content="notranslate">
     <title>Desert Command</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
     <div id="game-wrapper">
@@ -29,7 +29,7 @@
         </header>
 
         <div id="minimap-box">
-            <canvas id="minimap" width="110" height="110"></canvas>
+            <canvas id="minimap" width="90" height="90"></canvas>
         </div>
 
         <aside id="side-panel">
@@ -50,16 +50,9 @@
         </footer>
     </div>
 
-    <script>
-        // Auto-detect folder name (js or JavaScript)
-        const scripts = ['config.js', 'ui.js', 'entities.js', 'main.js'];
-        const folder = 'js';
-        scripts.forEach(file => {
-            const s = document.createElement('script');
-            s.src = `${folder}/${file}?v=2`;
-            s.async = false;
-            document.body.appendChild(s);
-        });
-    </script>
+    <script src="js/config.js?v=4"></script>
+    <script src="js/ui.js?v=4"></script>
+    <script src="js/entities.js?v=4"></script>
+    <script src="js/main.js?v=4"></script>
 </body>
 </html>
