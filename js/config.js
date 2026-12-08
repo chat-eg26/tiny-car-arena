@@ -3,7 +3,6 @@ const GAME_CONFIG = {
     mapHeight: 1600,
     startingCredits: 5000,
     startingPower: 100,
-    
     catalog: {
         structures: [
             { id: 'power_plant', name: 'Power Plant', cost: 400, power: 50, hp: 500, size: 70 },
