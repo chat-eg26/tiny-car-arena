@@ -195,9 +195,10 @@ class DesertCommandGame {
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
 
-    drawTerrain() {
-        this.ctx.fillStyle = '#c8a165';
-
+     drawTerrain() {
+     this.ctx.fillStyle = '#c8a165';
+    this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
+         
 
         this.ctx.strokeStyle = 'rgba(130, 95, 50, 0.22)';
         this.ctx.lineWidth = 1;
