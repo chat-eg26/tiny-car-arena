@@ -261,6 +261,15 @@ class DesertCommandGame {
         this.draw();
         requestAnimationFrame(() => this.loop());
     }
+        createExplosion(x, y) {
+        this.explosions.push({
+            x: x,
+            y: y,
+            radius: 6,
+            alpha: 1
+        });
+    }
+
 }
 
 new DesertCommandGame();
