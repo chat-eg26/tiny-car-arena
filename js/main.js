@@ -32,16 +32,13 @@ class DesertCommandGame {
     }
 
     initWorld() {
-        // Player HQ & Initial Tank
         this.buildings.push(new Building(160, 260, { id: 'hq', name: 'Command HQ', hp: 1500, size: 90 }, 'blue'));
         this.units.push(new Unit(250, 340, GAME_CONFIG.catalog.armor[1], 'blue'));
 
-        // Enemy Base & Patrols
         this.buildings.push(new Building(650, 680, { id: 'hq', name: 'Enemy HQ', hp: 1500, size: 90 }, 'red'));
         this.units.push(new Unit(540, 600, GAME_CONFIG.catalog.armor[0], 'red'));
         this.units.push(new Unit(580, 740, GAME_CONFIG.catalog.armor[1], 'red'));
 
-        // Passive Income Loop
         setInterval(() => {
             this.credits += 35;
             this.crystals += 5;
@@ -125,7 +122,9 @@ class DesertCommandGame {
     }
 
     selectAllUnits() {
-        this.units.forEach(u => { if (u.team === 'blue') u.selected = true; });
+        this.units.forEach(u => {
+            if (u.team === 'blue') u.selected = true;
+        });
     }
 
     commandAttackNearest() {
@@ -151,28 +150,26 @@ class DesertCommandGame {
     repairBase() {
         if (this.credits < 100) return;
         this.credits -= 100;
-        this.buildings.forEach(b => { if (b.team === 'blue') b.hp = b.maxHp; });
+        this.buildings.forEach(b => {
+            if (b.team === 'blue') b.hp = b.maxHp;
+        });
         this.ui.updateStats();
     }
 
     findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
-        [...this.units, ...this.buildings].forEach(entity => {
-            if (entity.team !== myTeam && entity.hp > 0) {
+        const allEntities = this.units.concat(this.buildings);
+        for (let i = 0; i  0) {
                 const d = Math.hypot(entity.x - x, entity.y - y);
-                if (d  b.update(this));
-        this.units.forEach(u => u.update(this));
-        this.projectiles.forEach(p => p.update(this));
-
-        this.buildings = this.buildings.filter(b => b.hp > 0);
+                if (d  b.hp > 0);
         this.units = this.units.filter(u => u.hp > 0);
         this.projectiles = this.projectiles.filter(p => p.active);
 
-        this.explosions.forEach(ex => {
-            ex.radius += 1.8;
-            ex.alpha -= 0.05;
-        });
+        for (let i = 0; i < this.explosions.length; i++) {
+            this.explosions[i].radius += 1.8;
+            this.explosions[i].alpha -= 0.05;
+        }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
 
@@ -195,7 +192,6 @@ class DesertCommandGame {
             this.ctx.stroke();
         }
 
-        // Crystal Resource Patch
         this.ctx.fillStyle = '#06b6d4';
         this.ctx.beginPath();
         this.ctx.arc(320, 440, 26, 0, Math.PI * 2);
@@ -207,10 +203,12 @@ class DesertCommandGame {
         this.miniCtx.fillStyle = '#1e293b';
         this.miniCtx.fillRect(0, 0, 90, 90);
 
-        [...this.buildings, ...this.units].forEach(e => {
+        const all = this.buildings.concat(this.units);
+        for (let i = 0; i < all.length; i++) {
+            const e = all[i];
             this.miniCtx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#ef4444';
             this.miniCtx.fillRect(e.x * scale - 2, e.y * scale - 2, 4, 4);
-        });
+        }
     }
 
     draw() {
@@ -219,16 +217,17 @@ class DesertCommandGame {
         this.ctx.translate(-this.camera.x, -this.camera.y);
 
         this.drawTerrain();
-        this.buildings.forEach(b => b.draw(this.ctx));
-        this.units.forEach(u => u.draw(this.ctx));
-        this.projectiles.forEach(p => p.draw(this.ctx));
+        for (let i = 0; i < this.buildings.length; i++) this.buildings[i].draw(this.ctx);
+        for (let i = 0; i < this.units.length; i++) this.units[i].draw(this.ctx);
+        for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].draw(this.ctx);
 
-        this.explosions.forEach(ex => {
-            this.ctx.fillStyle = `rgba(249, 115, 22, ${ex.alpha})`;
+        for (let i = 0; i < this.explosions.length; i++) {
+            const ex = this.explosions[i];
+            this.ctx.fillStyle = 'rgba(249, 115, 22, ' + ex.alpha + ')';
             this.ctx.beginPath();
             this.ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
             this.ctx.fill();
-        });
+        }
 
         this.ctx.restore();
         this.drawMinimap();
