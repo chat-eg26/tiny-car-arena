@@ -1,3 +1,8 @@
+const SPRITES = {
+    hq: new Image()
+};
+SPRITES.hq.src = 'hq.png';
+
 class Building {
     constructor(x, y, config, team) {
         this.x = x;
@@ -12,7 +17,7 @@ class Building {
     }
 
     update(game) {
-        if (this.id === 'turret' && this.cooldown <= 0) {
+        if (this.id === 'turret' && 0 >= this.cooldown) {
             const target = game.findNearestEnemy(this.x, this.y, 260, this.team);
             if (target) {
                 game.projectiles.push(new Projectile(this.x, this.y, target, 30, this.team));
@@ -26,26 +31,17 @@ class Building {
         ctx.save();
         ctx.translate(this.x, this.y);
 
-        // Shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-        ctx.fillRect(-this.size / 2 + 6, -this.size / 2 + 8, this.size, this.size);
+        if (SPRITES.hq.complete && SPRITES.hq.naturalWidth > 0) {
+            ctx.globalCompositeOperation = 'multiply';
+            const drawSize = this.size * 1.45;
+            ctx.drawImage(SPRITES.hq, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+            ctx.globalCompositeOperation = 'source-over';
+        } else {
+            ctx.fillStyle = this.team === 'blue' ? '#1e3a8a' : '#7f1d1d';
+            ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+        }
 
-        // Main Structure Body (Isometric style block)
-        ctx.fillStyle = this.team === 'blue' ? '#1e3a8a' : '#7f1d1d';
-        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
-
-        // Roof Highlight
-        ctx.fillStyle = this.team === 'blue' ? '#3b82f6' : '#ef4444';
-        ctx.fillRect(-this.size / 2 + 6, -this.size / 2 + 6, this.size - 12, this.size - 16);
-
-        // Core Detail
-        ctx.fillStyle = this.id === 'power_plant' ? '#38bdf8' : '#cbd5e1';
-        ctx.beginPath();
-        ctx.arc(0, 0, this.size * 0.22, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Health Bar
-        if (this.hp < this.maxHp) {
+        if (this.maxHp > this.hp) {
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(-this.size / 2, -this.size / 2 - 12, this.size, 6);
             ctx.fillStyle = '#22c55e';
@@ -54,6 +50,7 @@ class Building {
         ctx.restore();
     }
 }
+
 
 class Unit {
     constructor(x, y, config, team) {
