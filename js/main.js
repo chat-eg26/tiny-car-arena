@@ -33,15 +33,15 @@ class DesertCommandGame {
 
     initWorld() {
         // Player HQ & Initial Tank
-        this.buildings.push(new Building(220, 260, { id: 'hq', name: 'Command HQ', hp: 1500, size: 100 }, 'blue'));
-        this.units.push(new Unit(340, 320, GAME_CONFIG.catalog.armor[1], 'blue'));
+        this.buildings.push(new Building(160, 260, { id: 'hq', name: 'Command HQ', hp: 1500, size: 90 }, 'blue'));
+        this.units.push(new Unit(250, 340, GAME_CONFIG.catalog.armor[1], 'blue'));
 
         // Enemy Base & Patrols
-        this.buildings.push(new Building(850, 750, { id: 'hq', name: 'Enemy HQ', hp: 1500, size: 100 }, 'red'));
-        this.units.push(new Unit(720, 680, GAME_CONFIG.catalog.armor[0], 'red'));
-        this.units.push(new Unit(760, 820, GAME_CONFIG.catalog.armor[1], 'red'));
+        this.buildings.push(new Building(650, 680, { id: 'hq', name: 'Enemy HQ', hp: 1500, size: 90 }, 'red'));
+        this.units.push(new Unit(540, 600, GAME_CONFIG.catalog.armor[0], 'red'));
+        this.units.push(new Unit(580, 740, GAME_CONFIG.catalog.armor[1], 'red'));
 
-        // Passive Income Loop (Simulating Ore Miner)
+        // Passive Income Loop
         setInterval(() => {
             this.credits += 35;
             this.crystals += 5;
@@ -61,10 +61,9 @@ class DesertCommandGame {
                 return;
             }
 
-            // Check if tapped on a blue unit
             let clickedUnit = false;
             this.units.forEach(u => {
-                if (u.team === 'blue' && Math.hypot(u.x - worldX, u.y - worldY) < 28) {
+                if (u.team === 'blue' && Math.hypot(u.x - worldX, u.y - worldY) < 32) {
                     u.selected = !u.selected;
                     clickedUnit = true;
                 }
@@ -118,9 +117,9 @@ class DesertCommandGame {
         if (this.credits < item.cost) return;
 
         this.credits -= item.cost;
-        const unit = new Unit(factory.x + 60, factory.y + 60, item, 'blue');
-        unit.targetX = factory.x + 110;
-        unit.targetY = factory.y + 110;
+        const unit = new Unit(factory.x + 55, factory.y + 55, item, 'blue');
+        unit.targetX = factory.x + 95;
+        unit.targetY = factory.y + 95;
         this.units.push(unit);
         this.ui.updateStats();
     }
@@ -134,8 +133,8 @@ class DesertCommandGame {
         if (!enemy) return;
         this.units.forEach(u => {
             if (u.team === 'blue' && u.selected) {
-                u.targetX = enemy.x - 80;
-                u.targetY = enemy.y - 80;
+                u.targetX = enemy.x - 70;
+                u.targetY = enemy.y - 70;
             }
         });
     }
@@ -181,7 +180,6 @@ class DesertCommandGame {
         this.ctx.fillStyle = '#c8a165';
         this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
 
-        // Tactical Grid Lines
         this.ctx.strokeStyle = 'rgba(130, 95, 50, 0.22)';
         this.ctx.lineWidth = 1;
         for (let x = 0; x < GAME_CONFIG.mapWidth; x += 80) {
@@ -200,14 +198,14 @@ class DesertCommandGame {
         // Crystal Resource Patch
         this.ctx.fillStyle = '#06b6d4';
         this.ctx.beginPath();
-        this.ctx.arc(460, 480, 28, 0, Math.PI * 2);
+        this.ctx.arc(320, 440, 26, 0, Math.PI * 2);
         this.ctx.fill();
     }
 
     drawMinimap() {
-        const scale = 110 / GAME_CONFIG.mapWidth;
+        const scale = 90 / GAME_CONFIG.mapWidth;
         this.miniCtx.fillStyle = '#1e293b';
-        this.miniCtx.fillRect(0, 0, 110, 110);
+        this.miniCtx.fillRect(0, 0, 90, 90);
 
         [...this.buildings, ...this.units].forEach(e => {
             this.miniCtx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#ef4444';
@@ -243,6 +241,4 @@ class DesertCommandGame {
     }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    new DesertCommandGame();
-});
+new DesertCommandGame();
