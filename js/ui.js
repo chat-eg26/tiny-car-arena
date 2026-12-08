@@ -12,59 +12,56 @@ class UIManager {
     }
 
     bindEvents() {
-        document.querySelectorAll('.tab-btn').forEach(btn => {
+        const tabs = document.querySelectorAll('.tab-btn');
+        tabs.forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                tabs.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                this.currentTab = btn.dataset.tab;
+                this.currentTab = btn.getAttribute('data-tab');
                 this.renderCatalog();
             });
         });
 
-        document.getElementById('btn-select-all').addEventListener('click', () => {
-            this.game.selectAllUnits();
-        });
+        const btnSelect = document.getElementById('btn-select-all');
+        if (btnSelect) btnSelect.onclick = () => this.game.selectAllUnits();
 
-        document.getElementById('btn-attack').addEventListener('click', () => {
-            this.game.commandAttackNearest();
-        });
+        const btnAttack = document.getElementById('btn-attack');
+        if (btnAttack) btnAttack.onclick = () => this.game.commandAttackNearest();
 
-        document.getElementById('btn-stop').addEventListener('click', () => {
-            this.game.commandHold();
-        });
+        const btnStop = document.getElementById('btn-stop');
+        if (btnStop) btnStop.onclick = () => this.game.commandHold();
 
-        document.getElementById('btn-repair').addEventListener('click', () => {
-            this.game.repairBase();
-        });
+        const btnRepair = document.getElementById('btn-repair');
+        if (btnRepair) btnRepair.onclick = () => this.game.repairBase();
     }
 
     renderCatalog() {
+        if (!this.buildListEl || typeof GAME_CONFIG === 'undefined') return;
         this.buildListEl.innerHTML = '';
-        const items = GAME_CONFIG.catalog[this.currentTab];
+        const items = GAME_CONFIG.catalog[this.currentTab] || [];
 
         items.forEach(item => {
             const card = document.createElement('div');
             card.className = 'build-card';
-            card.innerHTML = `
-                <span class="title">${item.name}</span>
-                <span class="cost">$${item.cost}</span>
-            `;
-            card.addEventListener('click', () => {
+            card.innerHTML = `<span class="title">${item.name}</span><span class="cost">$${item.cost}</span>`;
+            card.onclick = () => {
                 if (this.currentTab === 'structures') {
                     this.game.startPlacement(item);
                 } else {
                     this.game.trainUnit(item);
                 }
-            });
+            };
             this.buildListEl.appendChild(card);
         });
     }
 
     updateStats() {
-        this.creditsEl.textContent = Math.floor(this.game.credits);
-        this.crystalsEl.textContent = Math.floor(this.game.crystals);
-        const powerPercent = Math.max(0, Math.min(100, (this.game.power / 200) * 100));
-        this.powerFillEl.style.width = `${powerPercent}%`;
-        this.powerFillEl.style.background = this.game.power < 30 ? '#ef4444' : '#38bdf8';
+        if (this.creditsEl) this.creditsEl.textContent = Math.floor(this.game.credits);
+        if (this.crystalsEl) this.crystalsEl.textContent = Math.floor(this.game.crystals);
+        if (this.powerFillEl) {
+            const pct = Math.max(0, Math.min(100, (this.game.power / 200) * 100));
+            this.powerFillEl.style.width = pct + '%';
+            this.powerFillEl.style.background = this.game.power < 30 ? '#ef4444' : '#38bdf8';
+        }
     }
 }
