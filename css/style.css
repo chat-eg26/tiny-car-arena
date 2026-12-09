@@ -29,12 +29,12 @@ body, html {
     touch-action: none;
 }
 
-/* شاشة إجبار الوضع الأفقي على الموبايل */
+/* شاشة إجبار الوضع الأفقي للموبايل فقط (لا تؤثر على الكمبيوتر) */
 #rotate-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.96);
+    background: rgba(15, 23, 42, 0.97);
     z-index: 9999;
     align-items: center;
     justify-content: center;
@@ -61,7 +61,7 @@ body, html {
     50% { transform: rotate(-90deg); }
 }
 
-@media screen and (orientation: portrait) and (max-width: 900px) {
+@media (pointer: coarse) and (orientation: portrait) {
     #rotate-overlay {
         display: flex;
     }
@@ -70,7 +70,7 @@ body, html {
 /* حاوية الإشعارات العائمة */
 #toast-container {
     position: fixed;
-    top: 52px;
+    top: 76px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 500;
@@ -111,22 +111,23 @@ body, html {
     100% { opacity: 0; transform: translateY(-10px); }
 }
 
-/* الشريط العلوي للموارد والمباني */
+/* الشريط العلوي للموارد والمباني والوحدات */
 #top-bar {
     position: absolute;
     top: 8px;
     left: 8px;
     right: 112px;
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-start;
     z-index: 20;
     pointer-events: none;
 }
 
 .resources-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 5px;
     align-items: center;
     pointer-events: auto;
@@ -180,8 +181,8 @@ body, html {
     transform: scale(0.95);
 }
 
-/* شريط المباني العلوي */
-#top-buildings-bar {
+/* أشرطة المباني والوحدات العلوية */
+.top-scroll-bar {
     display: flex;
     gap: 5px;
     align-items: center;
@@ -208,6 +209,10 @@ body, html {
     transition: 0.15s;
 }
 
+.top-build-btn.unit-btn {
+    border-color: #34d399;
+}
+
 .top-build-btn:hover {
     background: #1e3a5f;
 }
@@ -227,7 +232,7 @@ body, html {
 .top-build-btn.locked .cost-tag {
     color: #94a3b8;
 }
-/* الخريطة المصغرة وأزرار المقر والبيع والإصلاح */
+/* الخريطة المصغرة وأزرار المقر والبيع */
 #right-corner-hud {
     position: absolute;
     top: 8px;
@@ -278,12 +283,6 @@ body, html {
     border-color: #38bdf8;
 }
 
-#btn-repair {
-    background: #065f46;
-    border-color: #10b981;
-    color: #fff;
-}
-
 #btn-sell {
     background: #78350f;
     border-color: #f59e0b;
@@ -298,18 +297,18 @@ body, html {
 /* شريط وضع البناء أو البيع */
 #mode-banner {
     position: absolute;
-    top: 52px;
+    top: 98px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(2, 132, 199, 0.95);
     border: 1px solid #bae6fd;
     color: #fff;
-    padding: 6px 14px;
+    padding: 5px 12px;
     border-radius: 20px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 12px;
+    gap: 8px;
+    font-size: 11px;
     font-weight: bold;
     z-index: 40;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -323,10 +322,10 @@ body, html {
     background: #ef4444;
     border: none;
     color: #fff;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: bold;
     cursor: pointer;
 }
@@ -426,6 +425,40 @@ body, html {
     margin-top: 4px;
 }
 
+/* شارة عداد الوحدات المحددة */
+#selection-badge {
+    position: absolute;
+    bottom: 46px;
+    left: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #4ade80;
+    color: #bbf7d0;
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 11px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+#selection-badge.hidden {
+    display: none;
+}
+
+#btn-clear-selection {
+    background: #334155;
+    border: none;
+    color: #fff;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    font-size: 10px;
+    cursor: pointer;
+}
+
 /* أزرار التحكم التكتيكية السفلية */
 #bottom-controls {
     position: absolute;
@@ -480,32 +513,32 @@ body, html {
 /* توافق شاشات الموبايل الصغيرة */
 @media (max-width: 850px), (max-height: 500px) {
     #top-bar {
-        top: 5px;
-        left: 5px;
-        right: 84px;
-        gap: 4px;
+        top: 4px;
+        left: 4px;
+        right: 82px;
+        gap: 3px;
     }
 
     .stat-pill {
-        padding: 3px 6px;
-        font-size: 11px;
+        padding: 2px 5px;
+        font-size: 10px;
     }
 
     .top-action-btn, .top-build-btn {
-        padding: 4px 6px;
+        padding: 3px 6px;
         font-size: 10px;
     }
 
     #right-corner-hud {
-        top: 5px;
-        right: 5px;
-        width: 74px;
-        gap: 4px;
+        top: 4px;
+        right: 4px;
+        width: 72px;
+        gap: 3px;
     }
 
     #minimap-box {
-        width: 74px;
-        height: 74px;
+        width: 72px;
+        height: 72px;
     }
 
     .hud-mini-btn {
@@ -513,15 +546,23 @@ body, html {
         font-size: 10px;
     }
 
-    #bottom-controls {
-        bottom: 6px;
+    #selection-badge {
+        bottom: 38px;
         left: 6px;
+        padding: 3px 8px;
+        font-size: 10px;
+    }
+
+    #bottom-controls {
+        bottom: 5px;
+        left: 5px;
         gap: 4px;
-        max-width: calc(100vw - 90px);
+        max-width: calc(100vw - 88px);
     }
 
     .cmd-btn {
-        padding: 6px 8px;
+        padding: 5px 7px;
         font-size: 10px;
     }
 }
+
