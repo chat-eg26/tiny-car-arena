@@ -15,9 +15,22 @@ class DesertCommandGame {
         this.explosions = [];
 
         this.placingItem = null;
-        this.camera = { x: 0, y: 0 };
-        this.isDragging = false;
-        this.dragStart = { x: 0, y: 0 };
+        this.camera = { x: 0, y: 0, zoom: 1.0 };
+
+        this.pointers = new Map();
+        this.initialPinchDist = null;
+        this.initialZoom = 1.0;
+
+        this.isPanning = false;
+        this.panStart = { x: 0, y: 0 };
+
+        this.boxSelectMode = false;
+        this.isBoxDragging = false;
+        this.boxStart = { x: 0, y: 0 };
+        this.boxEnd = { x: 0, y: 0 };
+
+        this.lastTapTime = 0;
+        this.lastTapPos = { x: 0, y: 0 };
 
         this.ui = new UIManager(this);
         this.resize();
@@ -32,12 +45,13 @@ class DesertCommandGame {
     }
 
     initWorld() {
-        this.buildings.push(new Building(160, 260, { id: 'hq', name: 'Command HQ', hp: 1500, size: 90 }, 'blue'));
-        this.units.push(new Unit(250, 340, GAME_CONFIG.catalog.armor[1], 'blue'));
+        this.buildings.push(new Building(180, 260, { id: 'hq', name: 'Command HQ', hp: 1500, size: 90 }, 'blue'));
+        this.units.push(new Unit(260, 340, GAME_CONFIG.catalog.armor[2], 'blue'));
+        this.units.push(new Unit(220, 360, GAME_CONFIG.catalog.armor[2], 'blue'));
 
-        this.buildings.push(new Building(650, 680, { id: 'hq', name: 'Enemy HQ', hp: 1500, size: 90 }, 'red'));
-        this.units.push(new Unit(540, 600, GAME_CONFIG.catalog.armor[0], 'red'));
-        this.units.push(new Unit(580, 740, GAME_CONFIG.catalog.armor[1], 'red'));
+        this.buildings.push(new Building(750, 720, { id: 'hq', name: 'Enemy HQ', hp: 1500, size: 90 }, 'red'));
+        this.units.push(new Unit(640, 640, GAME_CONFIG.catalog.armor[1], 'red'));
+        this.units.push(new Unit(680, 780, GAME_CONFIG.catalog.armor[2], 'red'));
 
         setInterval(() => {
             this.credits += 35;
@@ -46,49 +60,173 @@ class DesertCommandGame {
         }, 2000);
     }
 
+    screenToWorld(clientX, clientY) {
+        return {
+            x: clientX / this.camera.zoom + this.camera.x,
+            y: clientY / this.camera.zoom + this.camera.y
+        };
+    }
+
+    clampCamera() {
+        const viewW = this.canvas.width / this.camera.zoom;
+        const viewH = this.canvas.height / this.camera.zoom;
+        this.camera.x = Math.max(0, Math.min(Math.max(0, GAME_CONFIG.mapWidth - viewW), this.camera.x));
+        this.camera.y = Math.max(0, Math.min(Math.max(0, GAME_CONFIG.mapHeight - viewH), this.camera.y));
+    }
+
+    setZoom(newZoom, centerX, centerY) {
+        const clamped = Math.max(0.5, Math.min(2.2, newZoom));
+        const worldBefore = this.screenToWorld(centerX, centerY);
+        this.camera.zoom = clamped;
+        this.camera.x = worldBefore.x - centerX / this.camera.zoom;
+        this.camera.y = worldBefore.y - centerY / this.camera.zoom;
+        this.clampCamera();
+    }
+
+    toggleBoxSelectMode(forceState) {
+        this.boxSelectMode = typeof forceState === 'boolean' ? forceState : !this.boxSelectMode;
+        const btn = document.getElementById('btn-box-select');
+        if (btn) {
+            btn.classList.toggle('active-mode', this.boxSelectMode);
+        }
+    }
+
     bindInputs() {
         window.addEventListener('resize', () => this.resize());
+        this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        this.canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.12 : 0.88;
+            this.setZoom(this.camera.zoom * factor, e.clientX, e.clientY);
+        }, { passive: false });
 
         this.canvas.addEventListener('pointerdown', (e) => {
-            const worldX = e.clientX + this.camera.x;
-            const worldY = e.clientY + this.camera.y;
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-            if (this.placingItem) {
-                this.confirmPlacement(worldX, worldY);
+            if (this.pointers.size === 2) {
+                this.isPanning = false;
+                this.isBoxDragging = false;
+                const pts = Array.from(this.pointers.values());
+                this.initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                this.initialZoom = this.camera.zoom;
                 return;
             }
 
-            let clickedUnit = false;
-            this.units.forEach(u => {
-                if (u.team === 'blue' && Math.hypot(u.x - worldX, u.y - worldY) < 32) {
-                    u.selected = !u.selected;
-                    clickedUnit = true;
-                }
-            });
+            const world = this.screenToWorld(e.clientX, e.clientY);
 
-            if (!clickedUnit) {
-                const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
-                if (selectedUnits.length > 0) {
-                    selectedUnits.forEach((u, idx) => {
-                        u.targetX = worldX + (idx % 3) * 35;
-                        u.targetY = worldY + Math.floor(idx / 3) * 35;
+            if (this.placingItem) {
+                this.confirmPlacement(world.x, world.y);
+                return;
+            }
+
+            const now = Date.now();
+            const isDoubleTap = (now - this.lastTapTime < 320) &&
+                (Math.hypot(e.clientX - this.lastTapPos.x, e.clientY - this.lastTapPos.y) < 35);
+            this.lastTapTime = now;
+            this.lastTapPos = { x: e.clientX, y: e.clientY };
+
+            const hitUnit = this.units.find(u => u.team === 'blue' && Math.hypot(u.x - world.x, u.y - world.y) < 26);
+
+            if (isDoubleTap) {
+                if (hitUnit) {
+                    const viewLeft = this.camera.x;
+                    const viewTop = this.camera.y;
+                    const viewRight = this.camera.x + this.canvas.width / this.camera.zoom;
+                    const viewBottom = this.camera.y + this.canvas.height / this.camera.zoom;
+
+                    this.units.forEach(u => {
+                        if (u.team === 'blue') {
+                            const inView = u.x >= viewLeft && u.x <= viewRight && u.y >= viewTop && u.y <= viewBottom;
+                            u.selected = (u.id === hitUnit.id && inView);
+                        }
                     });
                 } else {
-                    this.isDragging = true;
-                    this.dragStart = { x: e.clientX + this.camera.x, y: e.clientY + this.camera.y };
+                    this.units.forEach(u => u.selected = false);
+                }
+                return;
+            }
+
+            if (this.boxSelectMode || (e.pointerType === 'mouse' && e.button === 0 && !hitUnit && this.units.filter(u => u.selected).length === 0)) {
+                this.isBoxDragging = true;
+                this.boxStart = { x: world.x, y: world.y };
+                this.boxEnd = { x: world.x, y: world.y };
+                return;
+            }
+
+            if (hitUnit) {
+                hitUnit.selected = !hitUnit.selected;
+            } else {
+                const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
+                if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
+                    selectedUnits.forEach((u, idx) => {
+                        u.targetX = world.x + (idx % 3) * 35;
+                        u.targetY = world.y + Math.floor(idx / 3) * 35;
+                    });
+                } else {
+                    this.isPanning = true;
+                    this.panStart = {
+                        x: e.clientX / this.camera.zoom + this.camera.x,
+                        y: e.clientY / this.camera.zoom + this.camera.y
+                    };
                 }
             }
         });
-
         this.canvas.addEventListener('pointermove', (e) => {
-            if (!this.isDragging) return;
-            this.camera.x = Math.max(0, Math.min(GAME_CONFIG.mapWidth - this.canvas.width, this.dragStart.x - e.clientX));
-            this.camera.y = Math.max(0, Math.min(GAME_CONFIG.mapHeight - this.canvas.height, this.dragStart.y - e.clientY));
+            if (!this.pointers.has(e.pointerId)) return;
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (this.pointers.size === 2 && this.initialPinchDist) {
+                const pts = Array.from(this.pointers.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                const midX = (pts[0].x + pts[1].x) / 2;
+                const midY = (pts[0].y + pts[1].y) / 2;
+                const scale = dist / this.initialPinchDist;
+                this.setZoom(this.initialZoom * scale, midX, midY);
+                return;
+            }
+
+            if (this.isBoxDragging) {
+                const world = this.screenToWorld(e.clientX, e.clientY);
+                this.boxEnd = { x: world.x, y: world.y };
+                return;
+            }
+
+            if (this.isPanning) {
+                this.camera.x = this.panStart.x - e.clientX / this.camera.zoom;
+                this.camera.y = this.panStart.y - e.clientY / this.camera.zoom;
+                this.clampCamera();
+            }
         });
 
-        this.canvas.addEventListener('pointerup', () => {
-            this.isDragging = false;
-        });
+        const endPointer = (e) => {
+            this.pointers.delete(e.pointerId);
+            if (this.pointers.size < 2) {
+                this.initialPinchDist = null;
+            }
+
+            if (this.isBoxDragging) {
+                const minX = Math.min(this.boxStart.x, this.boxEnd.x);
+                const maxX = Math.max(this.boxStart.x, this.boxEnd.x);
+                const minY = Math.min(this.boxStart.y, this.boxEnd.y);
+                const maxY = Math.max(this.boxStart.y, this.boxEnd.y);
+
+                if (maxX - minX > 10 || maxY - minY > 10) {
+                    this.units.forEach(u => {
+                        if (u.team === 'blue') {
+                            u.selected = (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY);
+                        }
+                    });
+                }
+                this.isBoxDragging = false;
+                if (this.boxSelectMode) this.toggleBoxSelectMode(false);
+            }
+
+            this.isPanning = false;
+        };
+
+        this.canvas.addEventListener('pointerup', endPointer);
+        this.canvas.addEventListener('pointercancel', endPointer);
     }
 
     startPlacement(item) {
@@ -106,17 +244,21 @@ class DesertCommandGame {
     }
 
     trainUnit(item) {
-        const factory = this.buildings.find(b => b.team === 'blue' && b.id === 'war_factory');
-        if (!factory) {
-            alert('Build a War Factory first!');
+        const isInfantry = item.type === 'infantry';
+        const reqBuildingId = isInfantry ? 'barracks' : 'war_factory';
+        const facility = this.buildings.find(b => b.team === 'blue' && b.id === reqBuildingId);
+
+        if (!facility) {
+            const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+            alert(isInfantry ? t.needBarracks : t.needFactory);
             return;
         }
         if (this.credits < item.cost) return;
 
         this.credits -= item.cost;
-        const unit = new Unit(factory.x + 55, factory.y + 55, item, 'blue');
-        unit.targetX = factory.x + 95;
-        unit.targetY = factory.y + 95;
+        const unit = new Unit(facility.x + 55, facility.y + 55, item, 'blue');
+        unit.targetX = facility.x + 95;
+        unit.targetY = facility.y + 95;
         this.units.push(unit);
         this.ui.updateStats();
     }
@@ -156,49 +298,26 @@ class DesertCommandGame {
         this.ui.updateStats();
     }
 
-        findNearestEnemy(x, y, range, myTeam) {
+    findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
-        for (let i = 0; allEntities.length > i; i++) {
-            const entity = allEntities[i];
-            if (entity.team !== myTeam && entity.hp > 0) {
+        for (let i = 0; i  0) {
                 const d = Math.hypot(entity.x - x, entity.y - y);
-                if (minDist > d) {
-                    minDist = d;
-                    nearest = entity;
-                }
-            }
-        }
-        return nearest;
-    }
-
-    update() {
-        for (let i = 0; this.buildings.length > i; i++) {
-            if (this.buildings[i].update) this.buildings[i].update(this);
-        }
-        for (let i = 0; this.units.length > i; i++) {
-            if (this.units[i].update) this.units[i].update(this);
-        }
-        for (let i = 0; this.projectiles.length > i; i++) {
-            if (this.projectiles[i].update) this.projectiles[i].update(this);
-        }
-
-        this.buildings = this.buildings.filter(b => b.hp > 0);
+                if (d  b.hp > 0);
         this.units = this.units.filter(u => u.hp > 0);
-                this.projectiles = this.projectiles.filter(p => p.active);
+        this.projectiles = this.projectiles.filter(p => p.active);
 
-        for (let i = 0; this.explosions.length > i; i++) {
+        for (let i = 0; i < this.explosions.length; i++) {
             this.explosions[i].radius += 1.8;
             this.explosions[i].alpha -= 0.05;
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
 
-     drawTerrain() {
-     this.ctx.fillStyle = '#c8a165';
-    this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
-         
+    drawTerrain() {
+        this.ctx.fillStyle = '#c8a165';
+        this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
 
         this.ctx.strokeStyle = 'rgba(130, 95, 50, 0.22)';
         this.ctx.lineWidth = 1;
@@ -232,11 +351,21 @@ class DesertCommandGame {
             this.miniCtx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#ef4444';
             this.miniCtx.fillRect(e.x * scale - 2, e.y * scale - 2, 4, 4);
         }
+
+        this.miniCtx.strokeStyle = '#ffffff';
+        this.miniCtx.lineWidth = 1;
+        this.miniCtx.strokeRect(
+            this.camera.x * scale,
+            this.camera.y * scale,
+            (this.canvas.width / this.camera.zoom) * scale,
+            (this.canvas.height / this.camera.zoom) * scale
+        );
     }
 
     draw() {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.ctx.save();
+        this.ctx.scale(this.camera.zoom, this.camera.zoom);
         this.ctx.translate(-this.camera.x, -this.camera.y);
 
         this.drawTerrain();
@@ -252,6 +381,19 @@ class DesertCommandGame {
             this.ctx.fill();
         }
 
+        if (this.isBoxDragging) {
+            const rx = Math.min(this.boxStart.x, this.boxEnd.x);
+            const ry = Math.min(this.boxStart.y, this.boxEnd.y);
+            const rw = Math.abs(this.boxEnd.x - this.boxStart.x);
+            const rh = Math.abs(this.boxEnd.y - this.boxStart.y);
+
+            this.ctx.fillStyle = 'rgba(74, 222, 128, 0.2)';
+            this.ctx.fillRect(rx, ry, rw, rh);
+            this.ctx.strokeStyle = '#4ade80';
+            this.ctx.lineWidth = 2 / this.camera.zoom;
+            this.ctx.strokeRect(rx, ry, rw, rh);
+        }
+
         this.ctx.restore();
         this.drawMinimap();
     }
@@ -261,7 +403,8 @@ class DesertCommandGame {
         this.draw();
         requestAnimationFrame(() => this.loop());
     }
-        createExplosion(x, y) {
+
+    createExplosion(x, y) {
         this.explosions.push({
             x: x,
             y: y,
@@ -269,7 +412,6 @@ class DesertCommandGame {
             alpha: 1
         });
     }
-
 }
 
 new DesertCommandGame();
