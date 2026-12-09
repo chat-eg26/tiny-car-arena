@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Desert Command</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/style.css?v=15">
+    <link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
-    <!-- شاشة تنبيه تدوير الهاتف للوضع الأفقي -->
+    <!-- شاشة إجبار الوضع الأفقي للموبايل فقط -->
     <div id="rotate-overlay">
         <div class="rotate-box">
             <div class="rotate-icon">📱↻</div>
@@ -28,7 +28,7 @@
                 <div class="stat-pill power-pill">
                     <span>⚡</span>
                     <div class="power-bar-bg"><div id="power-fill"></div></div>
-                    <span id="power-val">100</span>
+                    <span id="power-val">50</span>
                 </div>
                 <div class="stat-pill">
                     <span>💰</span>
@@ -39,21 +39,23 @@
                     <span id="crystals-val">150</span>
                 </div>
                 <button id="btn-lang" class="top-action-btn">عربي</button>
-                <button id="btn-fullscreen" class="top-action-btn" title="Fullscreen">⛶</button>
+                <button id="btn-fullscreen" class="top-action-btn" title="Fullscreen & Rotate">⛶</button>
             </div>
 
-            <!-- شريط المباني العلوي السريع -->
-            <div id="top-buildings-bar"></div>
+            <!-- شريط المباني العلوي -->
+            <div id="top-buildings-bar" class="top-scroll-bar"></div>
+
+            <!-- شريط الجنود والدبابات العلوي -->
+            <div id="top-units-bar" class="top-scroll-bar"></div>
         </div>
 
-        <!-- الخريطة المصغرة وأزرار المقر والبيع والإصلاح -->
+        <!-- الخريطة المصغرة وأزرار المقر والبيع -->
         <div id="right-corner-hud">
             <div id="minimap-box">
                 <canvas id="minimap" width="90" height="90"></canvas>
             </div>
             <div class="quick-base-btns">
                 <button id="btn-hq-focus" class="hud-mini-btn">🏠 HQ</button>
-                <button id="btn-repair" class="hud-mini-btn">🔧 Repair</button>
                 <button id="btn-sell" class="hud-mini-btn">💲 Sell</button>
             </div>
         </div>
@@ -64,7 +66,7 @@
             <button id="btn-cancel-mode">✖</button>
         </div>
 
-        <!-- النافذة المنبثقة عند الضغط على مبنى (HQ / Barracks / War Factory) -->
+        <!-- النافذة المنبثقة عند الضغط على مبنى -->
         <div id="building-modal" class="hidden">
             <div class="modal-card">
                 <div class="modal-header">
@@ -73,6 +75,12 @@
                 </div>
                 <div id="modal-grid" class="modal-grid"></div>
             </div>
+        </div>
+
+        <!-- شارة عداد الوحدات المحددة -->
+        <div id="selection-badge" class="hidden">
+            <span id="selection-count-text">Selected: 0</span>
+            <button id="btn-clear-selection">✖</button>
         </div>
 
         <!-- أزرار التحكم التكتيكية السفلية -->
@@ -85,9 +93,9 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=15"></script>
-    <script src="js/entities.js?v=15"></script>
-    <script src="js/ui.js?v=15"></script>
-    <script src="js/main.js?v=15"></script>
+    <script src="js/config.js?v=16"></script>
+    <script src="js/entities.js?v=16"></script>
+    <script src="js/ui.js?v=16"></script>
+    <script src="js/main.js?v=16"></script>
 </body>
 </html>
