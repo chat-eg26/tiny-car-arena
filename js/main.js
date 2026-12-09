@@ -15,6 +15,9 @@ class DesertCommandGame {
         this.explosions = [];
 
         this.placingItem = null;
+        this.previewPos = { x: 0, y: 0 };
+        this.sellMode = false;
+
         this.camera = { x: 0, y: 0, zoom: 1.0 };
 
         this.pointers = new Map();
@@ -91,8 +94,7 @@ class DesertCommandGame {
             btn.classList.toggle('active-mode', this.boxSelectMode);
         }
     }
-
-        bindInputs() {
+    bindInputs() {
         window.addEventListener('resize', () => this.resize());
         this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -119,11 +121,16 @@ class DesertCommandGame {
             const world = this.screenToWorld(e.clientX, e.clientY);
 
             if (this.placingItem) {
+                this.previewPos = { x: world.x, y: world.y };
                 this.confirmPlacement(world.x, world.y);
                 return;
             }
 
-            // البحث عن أقرب وحدة زرقاء ضمن نطاق يتكيف مع الزوم وحجم الإصبع
+            if (this.sellMode) {
+                this.sellBuildingAt(world.x, world.y);
+                return;
+            }
+
             const hitRadius = Math.max(32, 40 / this.camera.zoom);
             let hitUnit = null;
             let minHitDist = hitRadius;
@@ -148,7 +155,6 @@ class DesertCommandGame {
             if (isDoubleTap) {
                 clearTimeout(this.moveTimer);
                 if (hitUnit) {
-                    // تحديد كل الوحدات من نفس النوع الظاهرة في الشاشة
                     const viewLeft = this.camera.x;
                     const viewTop = this.camera.y;
                     const viewRight = this.camera.x + this.canvas.width / this.camera.zoom;
@@ -161,9 +167,9 @@ class DesertCommandGame {
                         }
                     });
                 } else {
-                    // إلغاء التحديد فقط عند النقر المزدوج في الفراغ
                     this.units.forEach(u => u.selected = false);
                 }
+                this.ui.updateCeasefireBtn();
                 return;
             }
 
@@ -174,9 +180,15 @@ class DesertCommandGame {
                 return;
             }
 
+            const hitBuilding = this.findBlueBuildingAt(world.x, world.y);
+
             if (hitUnit) {
                 clearTimeout(this.moveTimer);
                 hitUnit.selected = !hitUnit.selected;
+                this.ui.updateCeasefireBtn();
+            } else if (hitBuilding && ['hq', 'barracks', 'war_factory'].includes(hitBuilding.id)) {
+                clearTimeout(this.moveTimer);
+                this.ui.openBuildingModal(hitBuilding);
             } else {
                 const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
                 if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
@@ -198,8 +210,10 @@ class DesertCommandGame {
                 }
             }
         }, { passive: false });
-
         this.canvas.addEventListener('pointermove', (e) => {
+            const hoverWorld = this.screenToWorld(e.clientX, e.clientY);
+            this.previewPos = { x: hoverWorld.x, y: hoverWorld.y };
+
             if (!this.pointers.has(e.pointerId)) return;
             this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -244,6 +258,7 @@ class DesertCommandGame {
                             u.selected = (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY);
                         }
                     });
+                    this.ui.updateCeasefireBtn();
                 }
                 this.isBoxDragging = false;
                 if (this.boxSelectMode) this.toggleBoxSelectMode(false);
@@ -256,39 +271,145 @@ class DesertCommandGame {
         this.canvas.addEventListener('pointercancel', endPointer);
     }
 
+    findBlueBuildingAt(worldX, worldY) {
+        for (let i = this.buildings.length - 1; i >= 0; i--) {
+            const b = this.buildings[i];
+            if (b.team === 'blue') {
+                const half = b.size / 2 + 6;
+                if (Math.abs(b.x - worldX) <= half && Math.abs(b.y - worldY) <= half) {
+                    return b;
+                }
+            }
+        }
+        return null;
+    }
 
-       
+    isValidPlacement(x, y, size) {
+        const half = size / 2;
+        if (x - half < 10 || x + half > GAME_CONFIG.mapWidth - 10 || y - half < 10 || y + half > GAME_CONFIG.mapHeight - 10) {
+            return false;
+        }
+        if (Math.hypot(x - 320, y - 440) < half + 28) return false;
+
+        for (let i = 0; i < this.buildings.length; i++) {
+            const b = this.buildings[i];
+            const minDist = (size + b.size) / 2 + 12;
+            if (Math.abs(x - b.x) < minDist && Math.abs(y - b.y) < minDist) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     startPlacement(item) {
-        if (item.cost > this.credits) return;
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        if (item.cost > this.credits) {
+            this.ui.showToast(t.noCredits, 'error');
+            return;
+        }
+        this.cancelActiveModes();
         this.placingItem = item;
+        const label = GAME_CONFIG.lang === 'ar' ? item.nameAr : item.name;
+        this.ui.showModeBanner(t.placeHint + label);
     }
 
     confirmPlacement(x, y) {
-        if (!this.placingItem || this.placingItem.cost > this.credits) return;
+        if (!this.placingItem) return;
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+
+        if (!this.isValidPlacement(x, y, this.placingItem.size)) {
+            this.ui.showToast(t.invalidSpot, 'error');
+            return;
+        }
+        if (this.placingItem.cost > this.credits) {
+            this.ui.showToast(t.noCredits, 'error');
+            return;
+        }
+
         this.credits -= this.placingItem.cost;
         this.power += this.placingItem.power || 0;
         this.buildings.push(new Building(x, y, this.placingItem, 'blue'));
         this.placingItem = null;
+        this.ui.hideModeBanner();
         this.ui.updateStats();
     }
-
-    trainUnit(item) {
-        const isInfantry = item.type === 'infantry';
-        const reqBuildingId = isInfantry ? 'barracks' : 'war_factory';
-        const facility = this.buildings.find(b => b.team === 'blue' && b.id === reqBuildingId);
-
-        if (!facility) {
-            const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
-            alert(isInfantry ? t.needBarracks : t.needFactory);
+    toggleSellMode() {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        if (this.sellMode) {
+            this.cancelActiveModes();
             return;
         }
-        if (item.cost > this.credits) return;
+        this.cancelActiveModes();
+        this.sellMode = true;
+        const btn = document.getElementById('btn-sell');
+        if (btn) btn.classList.add('active-mode');
+        this.ui.showModeBanner(t.sellHint);
+    }
+
+    sellBuildingAt(x, y) {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        const b = this.findBlueBuildingAt(x, y);
+        if (!b) return;
+        if (b.id === 'hq') {
+            this.ui.showToast(t.cantSellHQ, 'error');
+            return;
+        }
+        const refund = Math.floor((b.cost || 0) * 0.5);
+        this.credits += refund;
+        this.power -= (b.power || 0);
+        b.hp = 0;
+        this.cancelActiveModes();
+        this.ui.updateStats();
+        this.ui.showToast(t.soldMsg + refund, 'success');
+    }
+
+    cancelActiveModes() {
+        this.placingItem = null;
+        this.sellMode = false;
+        const sellBtn = document.getElementById('btn-sell');
+        if (sellBtn) sellBtn.classList.remove('active-mode');
+        this.ui.hideModeBanner();
+    }
+
+    focusOnHQ() {
+        const hq = this.buildings.find(b => b.team === 'blue' && b.id === 'hq');
+        if (!hq) return;
+        this.camera.x = hq.x - (this.canvas.width / this.camera.zoom) / 2;
+        this.camera.y = hq.y - (this.canvas.height / this.camera.zoom) / 2;
+        this.clampCamera();
+    }
+
+    toggleCeasefire() {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        const selected = this.units.filter(u => u.team === 'blue' && u.selected);
+        const targets = selected.length > 0 ? selected : this.units.filter(u => u.team === 'blue');
+        if (targets.length === 0) return;
+
+        const nextState = !targets.some(u => u.ceasefire);
+        targets.forEach(u => u.ceasefire = nextState);
+        this.ui.updateCeasefireBtn();
+        this.ui.showToast(nextState ? t.ceasefireOn : t.ceasefireOff, 'info');
+    }
+
+    trainUnit(item, facility) {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        const isInfantry = item.type === 'infantry';
+        const reqBuildingId = isInfantry ? 'barracks' : 'war_factory';
+        const spawnBuilding = facility || this.buildings.find(b => b.team === 'blue' && b.id === reqBuildingId);
+
+        if (!spawnBuilding) {
+            this.ui.showToast(t.reqBarracks, 'error');
+            return;
+        }
+        if (item.cost > this.credits) {
+            this.ui.showToast(t.noCredits, 'error');
+            return;
+        }
 
         this.credits -= item.cost;
-        const unit = new Unit(facility.x + 55, facility.y + 55, item, 'blue');
-        unit.targetX = facility.x + 95;
-        unit.targetY = facility.y + 95;
+        const unit = new Unit(spawnBuilding.x + 55, spawnBuilding.y + 55, item, 'blue');
+        unit.targetX = spawnBuilding.x + 95;
+        unit.targetY = spawnBuilding.y + 95;
         this.units.push(unit);
         this.ui.updateStats();
     }
@@ -297,6 +418,7 @@ class DesertCommandGame {
         this.units.forEach(u => {
             if (u.team === 'blue') u.selected = true;
         });
+        this.ui.updateCeasefireBtn();
     }
 
     commandAttackNearest() {
@@ -304,10 +426,12 @@ class DesertCommandGame {
         if (!enemy) return;
         this.units.forEach(u => {
             if (u.team === 'blue' && u.selected) {
+                u.ceasefire = false;
                 u.targetX = enemy.x - 70;
                 u.targetY = enemy.y - 70;
             }
         });
+        this.ui.updateCeasefireBtn();
     }
 
     commandHold() {
@@ -320,14 +444,18 @@ class DesertCommandGame {
     }
 
     repairBase() {
-        if (100 > this.credits) return;
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        if (this.credits < 100) {
+            this.ui.showToast(t.noCredits, 'error');
+            return;
+        }
         this.credits -= 100;
         this.buildings.forEach(b => {
             if (b.team === 'blue') b.hp = b.maxHp;
         });
         this.ui.updateStats();
+        this.ui.showToast(t.repairedMsg, 'success');
     }
-
     findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
@@ -365,6 +493,28 @@ class DesertCommandGame {
             this.explosions[i].alpha -= 0.05;
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
+
+        if (!this.isPanning && !this.isBoxDragging && this.pointers.size === 0) {
+            const movingSelected = this.units.filter(u => u.team === 'blue' && u.selected && Math.hypot(u.targetX - u.x, u.targetY - u.y) > 8);
+            if (movingSelected.length > 0) {
+                let avgX = 0;
+                let avgY = 0;
+                movingSelected.forEach(u => { avgX += u.x; avgY += u.y; });
+                avgX /= movingSelected.length;
+                avgY /= movingSelected.length;
+
+                const screenX = (avgX - this.camera.x) * this.camera.zoom;
+                const screenY = (avgY - this.camera.y) * this.camera.zoom;
+                const margin = 110;
+                const panStep = 4 / this.camera.zoom;
+
+                if (screenX > this.canvas.width - margin) this.camera.x += panStep;
+                if (screenX < margin) this.camera.x -= panStep;
+                if (screenY > this.canvas.height - margin) this.camera.y += panStep;
+                if (screenY < margin) this.camera.y -= panStep;
+                this.clampCamera();
+            }
+        }
     }
 
     drawTerrain() {
@@ -431,6 +581,16 @@ class DesertCommandGame {
             this.ctx.beginPath();
             this.ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
             this.ctx.fill();
+        }
+
+        if (this.placingItem) {
+            const sz = this.placingItem.size;
+            const valid = this.isValidPlacement(this.previewPos.x, this.previewPos.y, sz);
+            this.ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.38)' : 'rgba(239, 68, 68, 0.45)';
+            this.ctx.strokeStyle = valid ? '#22c55e' : '#ef4444';
+            this.ctx.lineWidth = 2;
+            this.ctx.fillRect(this.previewPos.x - sz / 2, this.previewPos.y - sz / 2, sz, sz);
+            this.ctx.strokeRect(this.previewPos.x - sz / 2, this.previewPos.y - sz / 2, sz, sz);
         }
 
         if (this.isBoxDragging) {
