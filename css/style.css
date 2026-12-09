@@ -26,6 +26,7 @@ body, html {
     width: 100%;
     height: 100%;
     background-color: #c29b61;
+    cursor: crosshair;
 }
 
 #top-hud {
@@ -33,6 +34,7 @@ body, html {
     top: 10px;
     left: 10px;
     display: flex;
+    align-items: center;
     gap: 6px;
     z-index: 10;
 }
@@ -48,6 +50,21 @@ body, html {
     display: flex;
     align-items: center;
     gap: 4px;
+}
+
+.lang-btn {
+    background: #0284c7;
+    border: 1px solid #38bdf8;
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: #fff;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.lang-btn:active {
+    background: #0369a1;
 }
 
 .power-bar {
@@ -77,12 +94,11 @@ body, html {
     z-index: 10;
     overflow: hidden;
 }
-
 #side-panel {
     position: absolute;
     top: 150px;
     right: 10px;
-    width: 105px;
+    width: 108px;
     background: rgba(20, 26, 36, 0.92);
     border: 1px solid #3a4b66;
     border-radius: 8px;
@@ -157,6 +173,7 @@ body, html {
     border-radius: 4px;
     font-size: 11px;
     font-weight: bold;
+    cursor: pointer;
 }
 
 #bottom-controls {
@@ -164,6 +181,7 @@ body, html {
     bottom: 14px;
     left: 10px;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     z-index: 10;
 }
@@ -172,10 +190,17 @@ body, html {
     background: rgba(20, 26, 36, 0.92);
     border: 1px solid #38bdf8;
     color: #fff;
-    padding: 9px 11px;
+    padding: 9px 10px;
     border-radius: 6px;
     font-size: 11px;
     font-weight: bold;
+    cursor: pointer;
+}
+
+.cmd-btn.active-mode {
+    background: #16a34a;
+    border-color: #4ade80;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
 }
 
 .cmd-btn.danger {
