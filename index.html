@@ -1,53 +1,93 @@
 <!DOCTYPE html>
-<html lang="en" translate="no">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#141a24">
-    <meta name="google" content="notranslate">
     <title>Desert Command</title>
-    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
-    <div id="debug-box" style="position:fixed;bottom:60px;left:10px;background:rgba(0,0,0,0.8);color:#ff5555;font-size:11px;padding:5px;z-index:9999;max-width:90%;pointer-events:none;"></div>
-    <script>
-        window.onerror = function(msg, url, line) {
-            document.getElementById('debug-box').innerHTML += `Error: ${msg} (${url.split('/').pop()}:${line})<br>`;
-        };
-    </script>
+    <!-- شاشة تنبيه تدوير الهاتف للوضع الأفقي -->
+    <div id="rotate-overlay">
+        <div class="rotate-box">
+            <div class="rotate-icon">📱↻</div>
+            <p id="rotate-text">يرجى تدوير الهاتف للوضع الأفقي للعب</p>
+        </div>
+    </div>
+
+    <!-- حاوية الإشعارات العائمة -->
+    <div id="toast-container"></div>
 
     <div id="game-wrapper">
         <canvas id="battlefield"></canvas>
 
-        <header id="top-hud">
-            <div class="stat-box"><span class="icon">⚡</span><div class="power-bar"><div id="power-fill"></div></div></div>
-            <div class="stat-box"><span class="icon">💰</span><span id="credits-display">5000</span></div>
-            <div class="stat-box"><span class="icon">💎</span><span id="crystals-display">150</span></div>
-            <button id="btn-lang" class="lang-btn">عربي</button>
-        </header>
-
-        <div id="minimap-box"><canvas id="minimap" width="90" height="90"></canvas></div>
-
-        <aside id="side-panel">
-            <div class="panel-tabs">
-                <button id="tab-structures" class="tab-btn active" data-tab="structures">Buildings</button>
-                <button id="tab-armor" class="tab-btn" data-tab="armor">Units</button>
+        <!-- الشريط العلوي المتكامل -->
+        <div id="top-bar">
+            <div class="resources-group">
+                <div class="stat-pill power-pill">
+                    <span>⚡</span>
+                    <div class="power-bar-bg"><div id="power-fill"></div></div>
+                    <span id="power-val">100</span>
+                </div>
+                <div class="stat-pill">
+                    <span>💰</span>
+                    <span id="credits-val">5000</span>
+                </div>
+                <div class="stat-pill">
+                    <span>💎</span>
+                    <span id="crystals-val">150</span>
+                </div>
+                <button id="btn-lang" class="top-action-btn">عربي</button>
+                <button id="btn-fullscreen" class="top-action-btn" title="Fullscreen">⛶</button>
             </div>
-            <div id="build-list" class="items-grid"></div>
-            <div class="panel-actions"><button id="btn-repair" class="action-btn">🔧 Repair</button></div>
-        </aside>
 
-        <footer id="bottom-controls">
+            <!-- شريط المباني العلوي السريع -->
+            <div id="top-buildings-bar"></div>
+        </div>
+
+        <!-- الخريطة المصغرة وأزرار المقر والبيع والإصلاح -->
+        <div id="right-corner-hud">
+            <div id="minimap-box">
+                <canvas id="minimap" width="90" height="90"></canvas>
+            </div>
+            <div class="quick-base-btns">
+                <button id="btn-hq-focus" class="hud-mini-btn">🏠 HQ</button>
+                <button id="btn-repair" class="hud-mini-btn">🔧 Repair</button>
+                <button id="btn-sell" class="hud-mini-btn">💲 Sell</button>
+            </div>
+        </div>
+
+        <!-- شريط إلغاء وضع البناء أو البيع -->
+        <div id="mode-banner" class="hidden">
+            <span id="mode-banner-text">اختر مكان البناء</span>
+            <button id="btn-cancel-mode">✖</button>
+        </div>
+
+        <!-- النافذة المنبثقة عند الضغط على مبنى (HQ / Barracks / War Factory) -->
+        <div id="building-modal" class="hidden">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3 id="modal-title">Command HQ</h3>
+                    <button id="btn-close-modal">✖</button>
+                </div>
+                <div id="modal-grid" class="modal-grid"></div>
+            </div>
+        </div>
+
+        <!-- أزرار التحكم التكتيكية السفلية -->
+        <div id="bottom-controls">
             <button id="btn-box-select" class="cmd-btn">⛶ BOX SELECT</button>
             <button id="btn-select-all" class="cmd-btn">SELECT ALL</button>
             <button id="btn-attack" class="cmd-btn danger">ATTACK</button>
-            <button id="btn-stop" class="cmd-btn">HOLD</button>
-        </footer>
+            <button id="btn-ceasefire" class="cmd-btn warning">🚫 HOLD FIRE</button>
+            <button id="btn-hold" class="cmd-btn">HOLD</button>
+        </div>
     </div>
 
-    <script src="js/config.js?v=11"></script>
-    <script src="js/ui.js?v=11"></script>
-    <script src="js/entities.js?v=11"></script>
-    <script src="js/main.js?v=11"></script>
+    <script src="js/config.js?v=15"></script>
+    <script src="js/entities.js?v=15"></script>
+    <script src="js/ui.js?v=15"></script>
+    <script src="js/main.js?v=15"></script>
 </body>
 </html>
