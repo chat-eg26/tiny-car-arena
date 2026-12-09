@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#141a24">
     <meta name="google" content="notranslate">
     <title>Desert Command</title>
-    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
     <div id="debug-box" style="position:fixed;bottom:60px;left:10px;background:rgba(0,0,0,0.8);color:#ff5555;font-size:11px;padding:5px;z-index:9999;max-width:90%;pointer-events:none;"></div>
@@ -23,29 +23,31 @@
             <div class="stat-box"><span class="icon">⚡</span><div class="power-bar"><div id="power-fill"></div></div></div>
             <div class="stat-box"><span class="icon">💰</span><span id="credits-display">5000</span></div>
             <div class="stat-box"><span class="icon">💎</span><span id="crystals-display">150</span></div>
+            <button id="btn-lang" class="lang-btn">عربي</button>
         </header>
 
         <div id="minimap-box"><canvas id="minimap" width="90" height="90"></canvas></div>
 
         <aside id="side-panel">
             <div class="panel-tabs">
-                <button class="tab-btn active" data-tab="structures">Buildings</button>
-                <button class="tab-btn" data-tab="armor">Units</button>
+                <button id="tab-structures" class="tab-btn active" data-tab="structures">Buildings</button>
+                <button id="tab-armor" class="tab-btn" data-tab="armor">Units</button>
             </div>
             <div id="build-list" class="items-grid"></div>
             <div class="panel-actions"><button id="btn-repair" class="action-btn">🔧 Repair</button></div>
         </aside>
 
         <footer id="bottom-controls">
+            <button id="btn-box-select" class="cmd-btn">⛶ BOX SELECT</button>
             <button id="btn-select-all" class="cmd-btn">SELECT ALL</button>
             <button id="btn-attack" class="cmd-btn danger">ATTACK</button>
             <button id="btn-stop" class="cmd-btn">HOLD</button>
         </footer>
     </div>
 
-    <script src="js/config.js?v=6"></script>
-    <script src="js/ui.js?v=6"></script>
-    <script src="js/entities.js?v=6"></script>
-    <script src="js/main.js?v=6"></script>
+    <script src="js/config.js?v=11"></script>
+    <script src="js/ui.js?v=11"></script>
+    <script src="js/entities.js?v=11"></script>
+    <script src="js/main.js?v=11"></script>
 </body>
 </html>
