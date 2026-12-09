@@ -93,86 +93,7 @@ class DesertCommandGame {
 
     bindInputs() {
         window.addEventListener('resize', () => this.resize());
-        this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-        this.canvas.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const factor = e.deltaY < 0 ? 1.12 : 0.88;
-            this.setZoom(this.camera.zoom * factor, e.clientX, e.clientY);
-        }, { passive: false });
-
-        this.canvas.addEventListener('pointerdown', (e) => {
-            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-            if (this.pointers.size === 2) {
-                this.isPanning = false;
-                this.isBoxDragging = false;
-                const pts = Array.from(this.pointers.values());
-                this.initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-                this.initialZoom = this.camera.zoom;
-                return;
-            }
-
-            const world = this.screenToWorld(e.clientX, e.clientY);
-
-            if (this.placingItem) {
-                this.confirmPlacement(world.x, world.y);
-                return;
-            }
-
-            const now = Date.now();
-            const isDoubleTap = (now - this.lastTapTime < 320) &&
-                (Math.hypot(e.clientX - this.lastTapPos.x, e.clientY - this.lastTapPos.y) < 35);
-            this.lastTapTime = now;
-            this.lastTapPos = { x: e.clientX, y: e.clientY };
-
-            const hitUnit = this.units.find(u => u.team === 'blue' && Math.hypot(u.x - world.x, u.y - world.y) < 26);
-
-            if (isDoubleTap) {
-                if (hitUnit) {
-                    const viewLeft = this.camera.x;
-                    const viewTop = this.camera.y;
-                    const viewRight = this.camera.x + this.canvas.width / this.camera.zoom;
-                    const viewBottom = this.camera.y + this.canvas.height / this.camera.zoom;
-
-                    this.units.forEach(u => {
-                        if (u.team === 'blue') {
-                            const inView = u.x >= viewLeft && u.x <= viewRight && u.y >= viewTop && u.y <= viewBottom;
-                            u.selected = (u.id === hitUnit.id && inView);
-                        }
-                    });
-                } else {
-                    this.units.forEach(u => u.selected = false);
-                }
-                return;
-            }
-
-            if (this.boxSelectMode || (e.pointerType === 'mouse' && e.button === 0 && !hitUnit && this.units.filter(u => u.selected).length === 0)) {
-                this.isBoxDragging = true;
-                this.boxStart = { x: world.x, y: world.y };
-                this.boxEnd = { x: world.x, y: world.y };
-                return;
-            }
-
-            if (hitUnit) {
-                hitUnit.selected = !hitUnit.selected;
-            } else {
-                const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
-                if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
-                    selectedUnits.forEach((u, idx) => {
-                        u.targetX = world.x + (idx % 3) * 35;
-                        u.targetY = world.y + Math.floor(idx / 3) * 35;
-                    });
-                } else {
-                    this.isPanning = true;
-                    this.panStart = {
-                        x: e.clientX / this.camera.zoom + this.camera.x,
-                        y: e.clientY / this.camera.zoom + this.camera.y
-                    };
-                }
-            }
-        });
-        this.canvas.addEventListener('pointermove', (e) => {
+             this.canvas.addEventListener('pointermove', (e) => {
             if (!this.pointers.has(e.pointerId)) return;
             this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -201,7 +122,7 @@ class DesertCommandGame {
 
         const endPointer = (e) => {
             this.pointers.delete(e.pointerId);
-            if (this.pointers.size < 2) {
+            if (2 > this.pointers.size) {
                 this.initialPinchDist = null;
             }
 
@@ -214,7 +135,7 @@ class DesertCommandGame {
                 if (maxX - minX > 10 || maxY - minY > 10) {
                     this.units.forEach(u => {
                         if (u.team === 'blue') {
-                            u.selected = (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY);
+                            u.selected = (u.x >= minX && maxX >= u.x && u.y >= minY && maxY >= u.y);
                         }
                     });
                 }
@@ -230,12 +151,12 @@ class DesertCommandGame {
     }
 
     startPlacement(item) {
-        if (this.credits < item.cost) return;
+        if (item.cost > this.credits) return;
         this.placingItem = item;
     }
 
     confirmPlacement(x, y) {
-        if (!this.placingItem || this.credits < this.placingItem.cost) return;
+        if (!this.placingItem || this.placingItem.cost > this.credits) return;
         this.credits -= this.placingItem.cost;
         this.power += this.placingItem.power || 0;
         this.buildings.push(new Building(x, y, this.placingItem, 'blue'));
@@ -253,7 +174,7 @@ class DesertCommandGame {
             alert(isInfantry ? t.needBarracks : t.needFactory);
             return;
         }
-        if (this.credits < item.cost) return;
+        if (item.cost > this.credits) return;
 
         this.credits -= item.cost;
         const unit = new Unit(facility.x + 55, facility.y + 55, item, 'blue');
@@ -290,7 +211,7 @@ class DesertCommandGame {
     }
 
     repairBase() {
-        if (this.credits < 100) return;
+        if (100 > this.credits) return;
         this.credits -= 100;
         this.buildings.forEach(b => {
             if (b.team === 'blue') b.hp = b.maxHp;
@@ -299,7 +220,6 @@ class DesertCommandGame {
     }
 
     findNearestEnemy(x, y, range, myTeam) {
-            findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
@@ -338,20 +258,19 @@ class DesertCommandGame {
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
 
-
     drawTerrain() {
         this.ctx.fillStyle = '#c8a165';
         this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
 
         this.ctx.strokeStyle = 'rgba(130, 95, 50, 0.22)';
         this.ctx.lineWidth = 1;
-        for (let x = 0; x < GAME_CONFIG.mapWidth; x += 80) {
+        for (let x = 0; GAME_CONFIG.mapWidth > x; x += 80) {
             this.ctx.beginPath();
             this.ctx.moveTo(x, 0);
             this.ctx.lineTo(x, GAME_CONFIG.mapHeight);
             this.ctx.stroke();
         }
-        for (let y = 0; y < GAME_CONFIG.mapHeight; y += 80) {
+        for (let y = 0; GAME_CONFIG.mapHeight > y; y += 80) {
             this.ctx.beginPath();
             this.ctx.moveTo(0, y);
             this.ctx.lineTo(GAME_CONFIG.mapWidth, y);
@@ -370,7 +289,7 @@ class DesertCommandGame {
         this.miniCtx.fillRect(0, 0, 90, 90);
 
         const all = this.buildings.concat(this.units);
-        for (let i = 0; i < all.length; i++) {
+        for (let i = 0; all.length > i; i++) {
             const e = all[i];
             this.miniCtx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#ef4444';
             this.miniCtx.fillRect(e.x * scale - 2, e.y * scale - 2, 4, 4);
@@ -393,11 +312,11 @@ class DesertCommandGame {
         this.ctx.translate(-this.camera.x, -this.camera.y);
 
         this.drawTerrain();
-        for (let i = 0; i < this.buildings.length; i++) this.buildings[i].draw(this.ctx);
-        for (let i = 0; i < this.units.length; i++) this.units[i].draw(this.ctx);
-        for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].draw(this.ctx);
+        for (let i = 0; this.buildings.length > i; i++) this.buildings[i].draw(this.ctx);
+        for (let i = 0; this.units.length > i; i++) this.units[i].draw(this.ctx);
+        for (let i = 0; this.projectiles.length > i; i++) this.projectiles[i].draw(this.ctx);
 
-        for (let i = 0; i < this.explosions.length; i++) {
+        for (let i = 0; this.explosions.length > i; i++) {
             const ex = this.explosions[i];
             this.ctx.fillStyle = 'rgba(249, 115, 22, ' + ex.alpha + ')';
             this.ctx.beginPath();
