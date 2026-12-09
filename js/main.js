@@ -92,22 +92,24 @@ class DesertCommandGame {
         }
     }
 
-    bindInputs() {
+        bindInputs() {
         window.addEventListener('resize', () => this.resize());
-                this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
         this.canvas.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const factor = 0 > e.deltaY ? 1.12 : 0.88;
+            const factor = e.deltaY < 0 ? 1.12 : 0.88;
             this.setZoom(this.camera.zoom * factor, e.clientX, e.clientY);
         }, { passive: false });
 
         this.canvas.addEventListener('pointerdown', (e) => {
+            if (e.cancelable) e.preventDefault();
             this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
             if (this.pointers.size === 2) {
                 this.isPanning = false;
                 this.isBoxDragging = false;
+                clearTimeout(this.moveTimer);
                 const pts = Array.from(this.pointers.values());
                 this.initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
                 this.initialZoom = this.camera.zoom;
@@ -121,17 +123,32 @@ class DesertCommandGame {
                 return;
             }
 
+            // البحث عن أقرب وحدة زرقاء ضمن نطاق يتكيف مع الزوم وحجم الإصبع
+            const hitRadius = Math.max(32, 40 / this.camera.zoom);
+            let hitUnit = null;
+            let minHitDist = hitRadius;
+
+            for (let i = 0; i < this.units.length; i++) {
+                const u = this.units[i];
+                if (u.team === 'blue') {
+                    const d = Math.hypot(u.x - world.x, u.y - world.y);
+                    if (d < minHitDist) {
+                        minHitDist = d;
+                        hitUnit = u;
+                    }
+                }
+            }
+
             const now = Date.now();
-            const isDoubleTap = (320 > now - this.lastTapTime) &&
-                (35 > Math.hypot(e.clientX - this.lastTapPos.x, e.clientY - this.lastTapPos.y));
+            const isDoubleTap = (now - this.lastTapTime < 240) &&
+                (Math.hypot(e.clientX - this.lastTapPos.x, e.clientY - this.lastTapPos.y) < 30);
             this.lastTapTime = now;
             this.lastTapPos = { x: e.clientX, y: e.clientY };
 
-            const hitUnit = this.units.find(u => u.team === 'blue' && 28 > Math.hypot(u.x - world.x, u.y - world.y));
-
-                        if (isDoubleTap) {
+            if (isDoubleTap) {
                 clearTimeout(this.moveTimer);
                 if (hitUnit) {
+                    // تحديد كل الوحدات من نفس النوع الظاهرة في الشاشة
                     const viewLeft = this.camera.x;
                     const viewTop = this.camera.y;
                     const viewRight = this.camera.x + this.canvas.width / this.camera.zoom;
@@ -139,11 +156,12 @@ class DesertCommandGame {
 
                     this.units.forEach(u => {
                         if (u.team === 'blue') {
-                            const inView = u.x >= viewLeft && viewRight >= u.x && u.y >= viewTop && viewBottom >= u.y;
+                            const inView = u.x >= viewLeft && u.x <= viewRight && u.y >= viewTop && u.y <= viewBottom;
                             u.selected = (u.id === hitUnit.id && inView);
                         }
                     });
                 } else {
+                    // إلغاء التحديد فقط عند النقر المزدوج في الفراغ
                     this.units.forEach(u => u.selected = false);
                 }
                 return;
@@ -157,6 +175,7 @@ class DesertCommandGame {
             }
 
             if (hitUnit) {
+                clearTimeout(this.moveTimer);
                 hitUnit.selected = !hitUnit.selected;
             } else {
                 const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
@@ -169,7 +188,7 @@ class DesertCommandGame {
                                 u.targetY = world.y + Math.floor(idx / 3) * 35;
                             }
                         });
-                    }, 220);
+                    }, 250);
                 } else {
                     this.isPanning = true;
                     this.panStart = {
@@ -178,7 +197,64 @@ class DesertCommandGame {
                     };
                 }
             }
+        }, { passive: false });
+
+        this.canvas.addEventListener('pointermove', (e) => {
+            if (!this.pointers.has(e.pointerId)) return;
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (this.pointers.size === 2 && this.initialPinchDist) {
+                const pts = Array.from(this.pointers.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                const midX = (pts[0].x + pts[1].x) / 2;
+                const midY = (pts[0].y + pts[1].y) / 2;
+                const scale = dist / this.initialPinchDist;
+                this.setZoom(this.initialZoom * scale, midX, midY);
+                return;
+            }
+
+            if (this.isBoxDragging) {
+                const world = this.screenToWorld(e.clientX, e.clientY);
+                this.boxEnd = { x: world.x, y: world.y };
+                return;
+            }
+
+            if (this.isPanning) {
+                this.camera.x = this.panStart.x - e.clientX / this.camera.zoom;
+                this.camera.y = this.panStart.y - e.clientY / this.camera.zoom;
+                this.clampCamera();
+            }
         });
+
+        const endPointer = (e) => {
+            this.pointers.delete(e.pointerId);
+            if (this.pointers.size < 2) {
+                this.initialPinchDist = null;
+            }
+
+            if (this.isBoxDragging) {
+                const minX = Math.min(this.boxStart.x, this.boxEnd.x);
+                const maxX = Math.max(this.boxStart.x, this.boxEnd.x);
+                const minY = Math.min(this.boxStart.y, this.boxEnd.y);
+                const maxY = Math.max(this.boxStart.y, this.boxEnd.y);
+
+                if (maxX - minX > 10 || maxY - minY > 10) {
+                    this.units.forEach(u => {
+                        if (u.team === 'blue') {
+                            u.selected = (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY);
+                        }
+                    });
+                }
+                this.isBoxDragging = false;
+                if (this.boxSelectMode) this.toggleBoxSelectMode(false);
+            }
+
+            this.isPanning = false;
+        };
+
+        this.canvas.addEventListener('pointerup', endPointer);
+        this.canvas.addEventListener('pointercancel', endPointer);
+    }
 
 
              this.canvas.addEventListener('pointermove', (e) => {
