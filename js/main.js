@@ -31,6 +31,7 @@ class DesertCommandGame {
 
         this.lastTapTime = 0;
         this.lastTapPos = { x: 0, y: 0 };
+        this.moveTimer = null;
 
         this.ui = new UIManager(this);
         this.resize();
@@ -128,7 +129,8 @@ class DesertCommandGame {
 
             const hitUnit = this.units.find(u => u.team === 'blue' && 28 > Math.hypot(u.x - world.x, u.y - world.y));
 
-            if (isDoubleTap) {
+                        if (isDoubleTap) {
+                clearTimeout(this.moveTimer);
                 if (hitUnit) {
                     const viewLeft = this.camera.x;
                     const viewTop = this.camera.y;
@@ -159,10 +161,15 @@ class DesertCommandGame {
             } else {
                 const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
                 if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
-                    selectedUnits.forEach((u, idx) => {
-                        u.targetX = world.x + (idx % 3) * 35;
-                        u.targetY = world.y + Math.floor(idx / 3) * 35;
-                    });
+                    clearTimeout(this.moveTimer);
+                    this.moveTimer = setTimeout(() => {
+                        selectedUnits.forEach((u, idx) => {
+                            if (u.selected) {
+                                u.targetX = world.x + (idx % 3) * 35;
+                                u.targetY = world.y + Math.floor(idx / 3) * 35;
+                            }
+                        });
+                    }, 220);
                 } else {
                     this.isPanning = true;
                     this.panStart = {
@@ -172,6 +179,7 @@ class DesertCommandGame {
                 }
             }
         });
+
 
              this.canvas.addEventListener('pointermove', (e) => {
             if (!this.pointers.has(e.pointerId)) return;
