@@ -94,6 +94,26 @@ class DesertCommandGame {
             btn.classList.toggle('active-mode', this.boxSelectMode);
         }
     }
+    findRedTargetAt(worldX, worldY) {
+        const hitRadius = Math.max(30, 38 / this.camera.zoom);
+        for (let i = 0; i < this.units.length; i++) {
+            const u = this.units[i];
+            if (u.team === 'red' && u.hp > 0 && Math.hypot(u.x - worldX, u.y - worldY) <= hitRadius) {
+                return u;
+            }
+        }
+        for (let i = 0; i < this.buildings.length; i++) {
+            const b = this.buildings[i];
+            if (b.team === 'red' && b.hp > 0) {
+                const half = b.size / 2 + 8;
+                if (Math.abs(b.x - worldX) <= half && Math.abs(b.y - worldY) <= half) {
+                    return b;
+                }
+            }
+        }
+        return null;
+    }
+
     bindInputs() {
         window.addEventListener('resize', () => this.resize());
         this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -169,7 +189,7 @@ class DesertCommandGame {
                 } else {
                     this.units.forEach(u => u.selected = false);
                 }
-                this.ui.updateCeasefireBtn();
+                this.ui.updateSelectionUI();
                 return;
             }
 
@@ -181,21 +201,32 @@ class DesertCommandGame {
             }
 
             const hitBuilding = this.findBlueBuildingAt(world.x, world.y);
+            const hitEnemy = this.findRedTargetAt(world.x, world.y);
+            const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
 
             if (hitUnit) {
                 clearTimeout(this.moveTimer);
                 hitUnit.selected = !hitUnit.selected;
-                this.ui.updateCeasefireBtn();
+                this.ui.updateSelectionUI();
+            } else if (hitEnemy && selectedUnits.length > 0) {
+                clearTimeout(this.moveTimer);
+                const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+                selectedUnits.forEach(u => {
+                    u.ceasefire = false;
+                    u.forcedTarget = hitEnemy;
+                });
+                this.ui.updateSelectionUI();
+                this.ui.showToast(t.targetLocked, 'info');
             } else if (hitBuilding && ['hq', 'barracks', 'war_factory'].includes(hitBuilding.id)) {
                 clearTimeout(this.moveTimer);
                 this.ui.openBuildingModal(hitBuilding);
             } else {
-                const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
                 if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
                     clearTimeout(this.moveTimer);
                     this.moveTimer = setTimeout(() => {
                         selectedUnits.forEach((u, idx) => {
                             if (u.selected) {
+                                u.forcedTarget = null;
                                 u.targetX = world.x + (idx % 3) * 35;
                                 u.targetY = world.y + Math.floor(idx / 3) * 35;
                             }
@@ -258,7 +289,7 @@ class DesertCommandGame {
                             u.selected = (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY);
                         }
                     });
-                    this.ui.updateCeasefireBtn();
+                    this.ui.updateSelectionUI();
                 }
                 this.isBoxDragging = false;
                 if (this.boxSelectMode) this.toggleBoxSelectMode(false);
@@ -386,8 +417,11 @@ class DesertCommandGame {
         if (targets.length === 0) return;
 
         const nextState = !targets.some(u => u.ceasefire);
-        targets.forEach(u => u.ceasefire = nextState);
-        this.ui.updateCeasefireBtn();
+        targets.forEach(u => {
+            u.ceasefire = nextState;
+            if (nextState) u.forcedTarget = null;
+        });
+        this.ui.updateSelectionUI();
         this.ui.showToast(nextState ? t.ceasefireOn : t.ceasefireOff, 'info');
     }
 
@@ -398,7 +432,7 @@ class DesertCommandGame {
         const spawnBuilding = facility || this.buildings.find(b => b.team === 'blue' && b.id === reqBuildingId);
 
         if (!spawnBuilding) {
-            this.ui.showToast(t.reqBarracks, 'error');
+            this.ui.showToast(isInfantry ? t.reqBarracks : t.reqFactory, 'error');
             return;
         }
         if (item.cost > this.credits) {
@@ -418,7 +452,14 @@ class DesertCommandGame {
         this.units.forEach(u => {
             if (u.team === 'blue') u.selected = true;
         });
-        this.ui.updateCeasefireBtn();
+        this.ui.updateSelectionUI();
+    }
+
+    clearSelection() {
+        this.units.forEach(u => {
+            if (u.team === 'blue') u.selected = false;
+        });
+        this.ui.updateSelectionUI();
     }
 
     commandAttackNearest() {
@@ -427,34 +468,20 @@ class DesertCommandGame {
         this.units.forEach(u => {
             if (u.team === 'blue' && u.selected) {
                 u.ceasefire = false;
-                u.targetX = enemy.x - 70;
-                u.targetY = enemy.y - 70;
+                u.forcedTarget = enemy;
             }
         });
-        this.ui.updateCeasefireBtn();
+        this.ui.updateSelectionUI();
     }
 
     commandHold() {
         this.units.forEach(u => {
             if (u.team === 'blue' && u.selected) {
+                u.forcedTarget = null;
                 u.targetX = u.x;
                 u.targetY = u.y;
             }
         });
-    }
-
-    repairBase() {
-        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
-        if (this.credits < 100) {
-            this.ui.showToast(t.noCredits, 'error');
-            return;
-        }
-        this.credits -= 100;
-        this.buildings.forEach(b => {
-            if (b.team === 'blue') b.hp = b.maxHp;
-        });
-        this.ui.updateStats();
-        this.ui.showToast(t.repairedMsg, 'success');
     }
     findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
@@ -505,8 +532,8 @@ class DesertCommandGame {
 
                 const screenX = (avgX - this.camera.x) * this.camera.zoom;
                 const screenY = (avgY - this.camera.y) * this.camera.zoom;
-                const margin = 110;
-                const panStep = 4 / this.camera.zoom;
+                const margin = Math.min(200, this.canvas.width * 0.22);
+                const panStep = 6 / this.camera.zoom;
 
                 if (screenX > this.canvas.width - margin) this.camera.x += panStep;
                 if (screenX < margin) this.camera.x -= panStep;
@@ -574,6 +601,20 @@ class DesertCommandGame {
         for (let i = 0; this.buildings.length > i; i++) this.buildings[i].draw(this.ctx);
         for (let i = 0; this.units.length > i; i++) this.units[i].draw(this.ctx);
         for (let i = 0; this.projectiles.length > i; i++) this.projectiles[i].draw(this.ctx);
+
+        const activeTargets = new Set();
+        this.units.forEach(u => {
+            if (u.team === 'blue' && u.selected && u.forcedTarget && u.forcedTarget.hp > 0) {
+                activeTargets.add(u.forcedTarget);
+            }
+        });
+        activeTargets.forEach(t => {
+            this.ctx.strokeStyle = '#ef4444';
+            this.ctx.lineWidth = 2.5;
+            this.ctx.beginPath();
+            this.ctx.arc(t.x, t.y, (t.size || 24) * 0.75, 0, Math.PI * 2);
+            this.ctx.stroke();
+        });
 
         for (let i = 0; this.explosions.length > i; i++) {
             const ex = this.explosions[i];
