@@ -8,10 +8,18 @@ class UIManager {
         this.buildListEl = document.getElementById('build-list');
 
         this.bindEvents();
-        this.renderCatalog();
+        this.applyLanguage();
     }
 
     bindEvents() {
+        const btnLang = document.getElementById('btn-lang');
+        if (btnLang) {
+            btnLang.onclick = () => {
+                GAME_CONFIG.lang = GAME_CONFIG.lang === 'en' ? 'ar' : 'en';
+                this.applyLanguage();
+            };
+        }
+
         const tabs = document.querySelectorAll('.tab-btn');
         tabs.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -21,6 +29,9 @@ class UIManager {
                 this.renderCatalog();
             });
         });
+
+        const btnBox = document.getElementById('btn-box-select');
+        if (btnBox) btnBox.onclick = () => this.game.toggleBoxSelectMode();
 
         const btnSelect = document.getElementById('btn-select-all');
         if (btnSelect) btnSelect.onclick = () => this.game.selectAllUnits();
@@ -35,15 +46,38 @@ class UIManager {
         if (btnRepair) btnRepair.onclick = () => this.game.repairBase();
     }
 
+    applyLanguage() {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        if (!t) return;
+
+        const setTxt = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+
+        setTxt('btn-lang', t.langBtn);
+        setTxt('tab-structures', t.buildingsTab);
+        setTxt('tab-armor', t.unitsTab);
+        setTxt('btn-repair', t.repairBtn);
+        setTxt('btn-box-select', t.boxSelectBtn);
+        setTxt('btn-select-all', t.selectAllBtn);
+        setTxt('btn-attack', t.attackBtn);
+        setTxt('btn-stop', t.holdBtn);
+
+        this.renderCatalog();
+    }
+
     renderCatalog() {
         if (!this.buildListEl || typeof GAME_CONFIG === 'undefined') return;
         this.buildListEl.innerHTML = '';
         const items = GAME_CONFIG.catalog[this.currentTab] || [];
+        const isAr = GAME_CONFIG.lang === 'ar';
 
         items.forEach(item => {
             const card = document.createElement('div');
             card.className = 'build-card';
-            card.innerHTML = `<span class="title">${item.name}</span><span class="cost">$${item.cost}</span>`;
+            const displayName = isAr ? item.nameAr : item.name;
+            card.innerHTML = `<span class="title">${displayName}</span><span class="cost">$${item.cost}</span>`;
             card.onclick = () => {
                 if (this.currentTab === 'structures') {
                     this.game.startPlacement(item);
