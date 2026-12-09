@@ -299,21 +299,45 @@ class DesertCommandGame {
     }
 
     findNearestEnemy(x, y, range, myTeam) {
+            findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
-        for (let i = 0; i  0) {
+        for (let i = 0; allEntities.length > i; i++) {
+            const entity = allEntities[i];
+            if (entity.team !== myTeam && entity.hp > 0) {
                 const d = Math.hypot(entity.x - x, entity.y - y);
-                if (d  b.hp > 0);
+                if (minDist > d) {
+                    minDist = d;
+                    nearest = entity;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    update() {
+        for (let i = 0; this.buildings.length > i; i++) {
+            if (this.buildings[i].update) this.buildings[i].update(this);
+        }
+        for (let i = 0; this.units.length > i; i++) {
+            if (this.units[i].update) this.units[i].update(this);
+        }
+        for (let i = 0; this.projectiles.length > i; i++) {
+            if (this.projectiles[i].update) this.projectiles[i].update(this);
+        }
+
+        this.buildings = this.buildings.filter(b => b.hp > 0);
         this.units = this.units.filter(u => u.hp > 0);
         this.projectiles = this.projectiles.filter(p => p.active);
 
-        for (let i = 0; i < this.explosions.length; i++) {
+        for (let i = 0; this.explosions.length > i; i++) {
             this.explosions[i].radius += 1.8;
             this.explosions[i].alpha -= 0.05;
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
+
 
     drawTerrain() {
         this.ctx.fillStyle = '#c8a165';
