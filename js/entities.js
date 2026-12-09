@@ -159,6 +159,7 @@ class Unit {
         this.cooldown = 0;
         this.selected = false;
         this.ceasefire = false;
+        this.forcedTarget = null;
         this.targetX = x;
         this.targetY = y;
         this.angle = 0;
@@ -166,6 +167,21 @@ class Unit {
 
     update(game) {
         if (this.cooldown > 0) this.cooldown--;
+
+        if (this.forcedTarget && this.forcedTarget.hp <= 0) {
+            this.forcedTarget = null;
+        }
+
+        if (this.forcedTarget) {
+            const distToTarget = Math.hypot(this.forcedTarget.x - this.x, this.forcedTarget.y - this.y);
+            if (distToTarget > this.range * 0.85) {
+                this.targetX = this.forcedTarget.x;
+                this.targetY = this.forcedTarget.y;
+            } else {
+                this.targetX = this.x;
+                this.targetY = this.y;
+            }
+        }
 
         let sepX = 0;
         let sepY = 0;
@@ -201,7 +217,13 @@ class Unit {
         this.y = Math.max(20, Math.min(GAME_CONFIG.mapHeight - 20, this.y));
 
         if (!this.ceasefire) {
-            const enemy = game.findNearestEnemy(this.x, this.y, this.range, this.team);
+            let enemy = null;
+            if (this.forcedTarget && Math.hypot(this.forcedTarget.x - this.x, this.forcedTarget.y - this.y) <= this.range) {
+                enemy = this.forcedTarget;
+            } else {
+                enemy = game.findNearestEnemy(this.x, this.y, this.range, this.team);
+            }
+
             if (enemy) {
                 this.angle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
                 if (this.cooldown <= 0) {
@@ -310,3 +332,4 @@ class Projectile {
         ctx.fill();
     }
 }
+
