@@ -1,101 +1,226 @@
 class UIManager {
     constructor(game) {
         this.game = game;
-        this.currentTab = 'structures';
-        this.creditsEl = document.getElementById('credits-display');
-        this.crystalsEl = document.getElementById('crystals-display');
-        this.powerFillEl = document.getElementById('power-fill');
-        this.buildListEl = document.getElementById('build-list');
-
-        this.bindEvents();
+        this.activeModalType = null;
+        this.bindUIEvents();
         this.applyLanguage();
+        this.updateStats();
     }
 
-    bindEvents() {
-        const btnLang = document.getElementById('btn-lang');
-        if (btnLang) {
-            btnLang.onclick = () => {
-                GAME_CONFIG.lang = GAME_CONFIG.lang === 'en' ? 'ar' : 'en';
-                this.applyLanguage();
-            };
+    showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = `toast-msg ${type}`;
+        el.innerText = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }, 2200);
+    }
+
+    checkBuildingLock(item) {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        if (item.reqBuilding) {
+            const hasReq = this.game.buildings.some(b => b.team === 'blue' && b.id === item.reqBuilding);
+            if (!hasReq) {
+                return {
+                    locked: true,
+                    reason: item.reqBuilding === 'power_plant' ? t.reqPowerPlant : t.reqBarracks
+                };
+            }
         }
+        if (item.power < 0 && (this.game.power + item.power < 0)) {
+            return { locked: true, reason: t.noPower };
+        }
+        if (this.game.credits < item.cost) {
+            return { locked: true, reason: t.noCredits };
+        }
+        return { locked: false, reason: '' };
+    }
 
-        const tabs = document.querySelectorAll('.tab-btn');
-        tabs.forEach(btn => {
-            btn.addEventListener('click', () => {
-                tabs.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                this.currentTab = btn.getAttribute('data-tab');
-                this.renderCatalog();
-            });
+    renderTopBuildings() {
+        const bar = document.getElementById('top-buildings-bar');
+        if (!bar) return;
+        bar.innerHTML = '';
+
+        const isAr = GAME_CONFIG.lang === 'ar';
+        GAME_CONFIG.catalog.buildings.forEach(item => {
+            const status = this.checkBuildingLock(item);
+            const btn = document.createElement('button');
+            btn.className = `top-build-btn ${status.locked ? 'locked' : ''}`;
+            const label = isAr ? item.nameAr : item.name;
+            const lockIcon = status.locked ? '🔒 ' : '';
+            btn.innerHTML = `<span>${lockIcon}${label}</span><span class="cost-tag">$${item.cost}</span>`;
+
+            btn.onclick = () => {
+                if (status.locked) {
+                    this.showToast(status.reason, 'error');
+                    return;
+                }
+                this.closeModal();
+                this.game.startPlacement(item);
+            };
+            bar.appendChild(btn);
         });
+    }
 
-        const btnBox = document.getElementById('btn-box-select');
-        if (btnBox) btnBox.onclick = () => this.game.toggleBoxSelectMode();
+    openBuildingModal(building) {
+        const modal = document.getElementById('building-modal');
+        const titleEl = document.getElementById('modal-title');
+        const gridEl = document.getElementById('modal-grid');
+        if (!modal || !gridEl) return;
 
-        const btnSelect = document.getElementById('btn-select-all');
-        if (btnSelect) btnSelect.onclick = () => this.game.selectAllUnits();
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        const isAr = GAME_CONFIG.lang === 'ar';
+        gridEl.innerHTML = '';
 
-        const btnAttack = document.getElementById('btn-attack');
-        if (btnAttack) btnAttack.onclick = () => this.game.commandAttackNearest();
+        if (building.id === 'hq') {
+            this.activeModalType = 'hq';
+            titleEl.innerText = t.hqTitle;
+            GAME_CONFIG.catalog.buildings.forEach(item => {
+                const status = this.checkBuildingLock(item);
+                const card = document.createElement('div');
+                card.className = `modal-item-card ${status.locked ? 'locked' : ''}`;
+                const label = isAr ? item.nameAr : item.name;
+                const pwrText = item.power > 0 ? `+${item.power}⚡` : `${item.power}⚡`;
 
-        const btnStop = document.getElementById('btn-stop');
-        if (btnStop) btnStop.onclick = () => this.game.commandHold();
+                card.innerHTML = `
+                    <div class="modal-item-title">${status.locked ? '🔒 ' : ''}${label}</div>
+                    <div class="modal-item-meta">$${item.cost} | ${pwrText}</div>
+                    ${status.locked ? `<div class="modal-item-req">${status.reason}</div>` : ''}
+                `;
 
-        const btnRepair = document.getElementById('btn-repair');
-        if (btnRepair) btnRepair.onclick = () => this.game.repairBase();
+                card.onclick = () => {
+                    if (status.locked) {
+                        this.showToast(status.reason, 'error');
+                        return;
+                    }
+                    this.closeModal();
+                    this.game.startPlacement(item);
+                };
+                gridEl.appendChild(card);
+            });
+            modal.classList.remove('hidden');
+        } else if (building.id === 'barracks' || building.id === 'war_factory') {
+            this.activeModalType = building.id;
+            titleEl.innerText = building.id === 'barracks' ? t.barracksTitle : t.factoryTitle;
+            const list = building.id === 'barracks' ? GAME_CONFIG.catalog.infantry : GAME_CONFIG.catalog.armor;
+
+            list.forEach(item => {
+                const canAfford = this.game.credits >= item.cost;
+                const card = document.createElement('div');
+                card.className = `modal-item-card ${!canAfford ? 'locked' : ''}`;
+                const label = isAr ? item.nameAr : item.name;
+
+                card.innerHTML = `
+                    <div class="modal-item-title">${label}</div>
+                    <div class="modal-item-meta">$${item.cost}</div>
+                `;
+
+                card.onclick = () => {
+                    if (this.game.credits < item.cost) {
+                        this.showToast(t.noCredits, 'error');
+                        return;
+                    }
+                    this.game.trainUnit(item, building);
+                    this.openBuildingModal(building);
+                };
+                gridEl.appendChild(card);
+            });
+            modal.classList.remove('hidden');
+        }
+    }
+
+    closeModal() {
+        this.activeModalType = null;
+        const modal = document.getElementById('building-modal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    showModeBanner(text) {
+        const banner = document.getElementById('mode-banner');
+        const label = document.getElementById('mode-banner-text');
+        if (banner && label) {
+            label.innerText = text;
+            banner.classList.remove('hidden');
+        }
+    }
+
+    hideModeBanner() {
+        const banner = document.getElementById('mode-banner');
+        if (banner) banner.classList.add('hidden');
+    }
+
+    toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+
+    bindUIEvents() {
+        document.getElementById('btn-lang').onclick = () => {
+            GAME_CONFIG.lang = GAME_CONFIG.lang === 'en' ? 'ar' : 'en';
+            this.applyLanguage();
+        };
+
+        document.getElementById('btn-fullscreen').onclick = () => this.toggleFullscreen();
+        document.getElementById('btn-hq-focus').onclick = () => this.game.focusOnHQ();
+        document.getElementById('btn-repair').onclick = () => this.game.repairBase();
+        document.getElementById('btn-sell').onclick = () => this.game.toggleSellMode();
+        document.getElementById('btn-cancel-mode').onclick = () => this.game.cancelActiveModes();
+        document.getElementById('btn-close-modal').onclick = () => this.closeModal();
+
+        document.getElementById('building-modal').onclick = (e) => {
+            if (e.target.id === 'building-modal') this.closeModal();
+        };
+
+        document.getElementById('btn-box-select').onclick = () => this.game.toggleBoxSelectMode();
+        document.getElementById('btn-select-all').onclick = () => this.game.selectAllUnits();
+        document.getElementById('btn-attack').onclick = () => this.game.commandAttackNearest();
+        document.getElementById('btn-ceasefire').onclick = () => this.game.toggleCeasefire();
+        document.getElementById('btn-hold').onclick = () => this.game.commandHold();
     }
 
     applyLanguage() {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
-        if (!t) return;
-
-        const setTxt = (id, text) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = text;
-        };
-
-        setTxt('btn-lang', t.langBtn);
-        setTxt('tab-structures', t.buildingsTab);
-        setTxt('tab-armor', t.unitsTab);
-        setTxt('btn-repair', t.repairBtn);
-        setTxt('btn-box-select', t.boxSelectBtn);
-        setTxt('btn-select-all', t.selectAllBtn);
-        setTxt('btn-attack', t.attackBtn);
-        setTxt('btn-stop', t.holdBtn);
-
-        this.renderCatalog();
+        document.getElementById('btn-lang').innerText = t.langBtn;
+        document.getElementById('btn-hq-focus').innerText = t.hqBtn;
+        document.getElementById('btn-repair').innerText = t.repair;
+        document.getElementById('btn-sell').innerText = t.sell;
+        document.getElementById('btn-box-select').innerText = t.boxSelect;
+        document.getElementById('btn-select-all').innerText = t.selectAll;
+        document.getElementById('btn-attack').innerText = t.attack;
+        document.getElementById('btn-hold').innerText = t.hold;
+        document.getElementById('rotate-text').innerText = t.rotateMsg;
+        this.updateCeasefireBtn();
+        this.renderTopBuildings();
     }
 
-    renderCatalog() {
-        if (!this.buildListEl || typeof GAME_CONFIG === 'undefined') return;
-        this.buildListEl.innerHTML = '';
-        const items = GAME_CONFIG.catalog[this.currentTab] || [];
-        const isAr = GAME_CONFIG.lang === 'ar';
-
-        items.forEach(item => {
-            const card = document.createElement('div');
-            card.className = 'build-card';
-            const displayName = isAr ? item.nameAr : item.name;
-            card.innerHTML = `<span class="title">${displayName}</span><span class="cost">$${item.cost}</span>`;
-            card.onclick = () => {
-                if (this.currentTab === 'structures') {
-                    this.game.startPlacement(item);
-                } else {
-                    this.game.trainUnit(item);
-                }
-            };
-            this.buildListEl.appendChild(card);
-        });
+    updateCeasefireBtn() {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        const btn = document.getElementById('btn-ceasefire');
+        if (!btn) return;
+        const anyCeasefire = this.game.units.some(u => u.team === 'blue' && u.selected && u.ceasefire);
+        btn.classList.toggle('active-mode', anyCeasefire);
+        btn.innerText = anyCeasefire ? t.fireFree : t.holdFire;
     }
 
     updateStats() {
-        if (this.creditsEl) this.creditsEl.textContent = Math.floor(this.game.credits);
-        if (this.crystalsEl) this.crystalsEl.textContent = Math.floor(this.game.crystals);
-        if (this.powerFillEl) {
-            const pct = Math.max(0, Math.min(100, (this.game.power / 200) * 100));
-            this.powerFillEl.style.width = pct + '%';
-            this.powerFillEl.style.background = this.game.power < 30 ? '#ef4444' : '#38bdf8';
+        document.getElementById('credits-val').innerText = this.game.credits;
+        document.getElementById('crystals-val').innerText = this.game.crystals;
+        document.getElementById('power-val').innerText = this.game.power;
+
+        const powerPct = Math.max(0, Math.min(100, (this.game.power / 150) * 100));
+        const fillEl = document.getElementById('power-fill');
+        if (fillEl) {
+            fillEl.style.width = powerPct + '%';
+            fillEl.classList.toggle('low-power', this.game.power <= 15);
         }
+        this.renderTopBuildings();
     }
 }
+
+
