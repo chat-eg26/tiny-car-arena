@@ -93,6 +93,86 @@ class DesertCommandGame {
 
     bindInputs() {
         window.addEventListener('resize', () => this.resize());
+                this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        this.canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = 0 > e.deltaY ? 1.12 : 0.88;
+            this.setZoom(this.camera.zoom * factor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (this.pointers.size === 2) {
+                this.isPanning = false;
+                this.isBoxDragging = false;
+                const pts = Array.from(this.pointers.values());
+                this.initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                this.initialZoom = this.camera.zoom;
+                return;
+            }
+
+            const world = this.screenToWorld(e.clientX, e.clientY);
+
+            if (this.placingItem) {
+                this.confirmPlacement(world.x, world.y);
+                return;
+            }
+
+            const now = Date.now();
+            const isDoubleTap = (320 > now - this.lastTapTime) &&
+                (35 > Math.hypot(e.clientX - this.lastTapPos.x, e.clientY - this.lastTapPos.y));
+            this.lastTapTime = now;
+            this.lastTapPos = { x: e.clientX, y: e.clientY };
+
+            const hitUnit = this.units.find(u => u.team === 'blue' && 28 > Math.hypot(u.x - world.x, u.y - world.y));
+
+            if (isDoubleTap) {
+                if (hitUnit) {
+                    const viewLeft = this.camera.x;
+                    const viewTop = this.camera.y;
+                    const viewRight = this.camera.x + this.canvas.width / this.camera.zoom;
+                    const viewBottom = this.camera.y + this.canvas.height / this.camera.zoom;
+
+                    this.units.forEach(u => {
+                        if (u.team === 'blue') {
+                            const inView = u.x >= viewLeft && viewRight >= u.x && u.y >= viewTop && viewBottom >= u.y;
+                            u.selected = (u.id === hitUnit.id && inView);
+                        }
+                    });
+                } else {
+                    this.units.forEach(u => u.selected = false);
+                }
+                return;
+            }
+
+            if (this.boxSelectMode) {
+                this.isBoxDragging = true;
+                this.boxStart = { x: world.x, y: world.y };
+                this.boxEnd = { x: world.x, y: world.y };
+                return;
+            }
+
+            if (hitUnit) {
+                hitUnit.selected = !hitUnit.selected;
+            } else {
+                const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
+                if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
+                    selectedUnits.forEach((u, idx) => {
+                        u.targetX = world.x + (idx % 3) * 35;
+                        u.targetY = world.y + Math.floor(idx / 3) * 35;
+                    });
+                } else {
+                    this.isPanning = true;
+                    this.panStart = {
+                        x: e.clientX / this.camera.zoom + this.camera.x,
+                        y: e.clientY / this.camera.zoom + this.camera.y
+                    };
+                }
+            }
+        });
+
              this.canvas.addEventListener('pointermove', (e) => {
             if (!this.pointers.has(e.pointerId)) return;
             this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
