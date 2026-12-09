@@ -257,62 +257,7 @@ class DesertCommandGame {
     }
 
 
-             this.canvas.addEventListener('pointermove', (e) => {
-            if (!this.pointers.has(e.pointerId)) return;
-            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-            if (this.pointers.size === 2 && this.initialPinchDist) {
-                const pts = Array.from(this.pointers.values());
-                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-                const midX = (pts[0].x + pts[1].x) / 2;
-                const midY = (pts[0].y + pts[1].y) / 2;
-                const scale = dist / this.initialPinchDist;
-                this.setZoom(this.initialZoom * scale, midX, midY);
-                return;
-            }
-
-            if (this.isBoxDragging) {
-                const world = this.screenToWorld(e.clientX, e.clientY);
-                this.boxEnd = { x: world.x, y: world.y };
-                return;
-            }
-
-            if (this.isPanning) {
-                this.camera.x = this.panStart.x - e.clientX / this.camera.zoom;
-                this.camera.y = this.panStart.y - e.clientY / this.camera.zoom;
-                this.clampCamera();
-            }
-        });
-
-        const endPointer = (e) => {
-            this.pointers.delete(e.pointerId);
-            if (2 > this.pointers.size) {
-                this.initialPinchDist = null;
-            }
-
-            if (this.isBoxDragging) {
-                const minX = Math.min(this.boxStart.x, this.boxEnd.x);
-                const maxX = Math.max(this.boxStart.x, this.boxEnd.x);
-                const minY = Math.min(this.boxStart.y, this.boxEnd.y);
-                const maxY = Math.max(this.boxStart.y, this.boxEnd.y);
-
-                if (maxX - minX > 10 || maxY - minY > 10) {
-                    this.units.forEach(u => {
-                        if (u.team === 'blue') {
-                            u.selected = (u.x >= minX && maxX >= u.x && u.y >= minY && maxY >= u.y);
-                        }
-                    });
-                }
-                this.isBoxDragging = false;
-                if (this.boxSelectMode) this.toggleBoxSelectMode(false);
-            }
-
-            this.isPanning = false;
-        };
-
-        this.canvas.addEventListener('pointerup', endPointer);
-        this.canvas.addEventListener('pointercancel', endPointer);
-    }
+       
 
     startPlacement(item) {
         if (item.cost > this.credits) return;
