@@ -8,7 +8,6 @@ const GAME_CONFIG = {
     translations: {
         en: {
             langBtn: 'عربي',
-            repair: '🔧 Repair',
             sell: '💲 Sell',
             hqBtn: '🏠 HQ',
             boxSelect: '⛶ BOX SELECT',
@@ -17,6 +16,7 @@ const GAME_CONFIG = {
             holdFire: '🚫 HOLD FIRE',
             fireFree: '🔥 FIRE FREE',
             hold: 'HOLD',
+            selectedCount: 'Selected: ',
             rotateMsg: 'Please rotate your phone to Landscape mode to play',
             placeHint: 'Tap on map to place: ',
             sellHint: 'Tap one of your buildings to sell (50% refund)',
@@ -27,16 +27,16 @@ const GAME_CONFIG = {
             noPower: 'Not enough power! Build a Power Plant first.',
             reqPowerPlant: 'Requires a Power Plant first!',
             reqBarracks: 'Requires Barracks first!',
+            reqFactory: 'Requires War Factory first!',
             invalidSpot: 'Cannot build here! Too close to another building or water.',
             cantSellHQ: 'Cannot sell Command HQ!',
             soldMsg: 'Building sold! Refunded $',
-            repairedMsg: 'Base repaired (-$100)',
             ceasefireOn: 'Hold Fire ON: Units will not shoot',
-            ceasefireOff: 'Fire Free: Units will engage enemies'
+            ceasefireOff: 'Fire Free: Units will engage enemies',
+            targetLocked: 'Target locked!'
         },
         ar: {
             langBtn: 'English',
-            repair: '🔧 إصلاح',
             sell: '💲 بيع',
             hqBtn: '🏠 المقر',
             boxSelect: '⛶ تحديد مربع',
@@ -45,6 +45,7 @@ const GAME_CONFIG = {
             holdFire: '🚫 وقف النار',
             fireFree: '🔥 السماح بالضرب',
             hold: 'توقف',
+            selectedCount: 'المحدد: ',
             rotateMsg: 'يرجى تدوير الهاتف للوضع الأفقي للعب',
             placeHint: 'اضغط على الأرض لوضع: ',
             sellHint: 'اضغط على أي مبنى تابع لك لبيعه (استرداد 50%)',
@@ -55,12 +56,13 @@ const GAME_CONFIG = {
             noPower: 'الطاقة غير كافية! ابنِ محطة طاقة أولاً.',
             reqPowerPlant: 'يجب بناء محطة طاقة أولاً!',
             reqBarracks: 'يجب بناء ثكنة المشاة أولاً!',
+            reqFactory: 'يجب بناء مصنع الدبابات أولاً!',
             invalidSpot: 'مكان غير صالح للبناء! قريب من مبنى آخر أو ماء.',
             cantSellHQ: 'لا يمكن بيع المقر الرئيسي!',
             soldMsg: 'تم بيع المبنى واسترداد $',
-            repairedMsg: 'تم إصلاح القاعدة (-$100)',
             ceasefireOn: 'وقف إطلاق النار: الوحدات لن تضرب نهائياً',
-            ceasefireOff: 'السماح بالضرب: الوحدات ستشتبك مع العدو'
+            ceasefireOff: 'السماح بالضرب: الوحدات ستشتبك مع العدو',
+            targetLocked: 'تم تحديد الهدف للهجوم!'
         }
     },
 
