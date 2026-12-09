@@ -4,15 +4,15 @@
     padding: 0;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: none;
-    font-family: 'Segoe UI', Tahoma, sans-serif;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 body, html {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #141a24;
+    background: #141a24;
+    color: #fff;
 }
 
 #game-wrapper {
@@ -25,185 +25,503 @@ body, html {
     display: block;
     width: 100%;
     height: 100%;
-    background-color: #c29b61;
     cursor: crosshair;
+    touch-action: none;
 }
 
-#top-hud {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    display: flex;
+/* شاشة إجبار الوضع الأفقي على الموبايل */
+#rotate-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.96);
+    z-index: 9999;
     align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+}
+
+.rotate-box {
+    background: #1e293b;
+    border: 2px solid #38bdf8;
+    border-radius: 14px;
+    padding: 24px 32px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.rotate-icon {
+    font-size: 46px;
+    margin-bottom: 12px;
+    animation: spinPhone 2s infinite ease-in-out;
+}
+
+@keyframes spinPhone {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+}
+
+@media screen and (orientation: portrait) and (max-width: 900px) {
+    #rotate-overlay {
+        display: flex;
+    }
+}
+
+/* حاوية الإشعارات العائمة */
+#toast-container {
+    position: fixed;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
     gap: 6px;
-    z-index: 10;
+    pointer-events: none;
+    align-items: center;
 }
 
-.stat-box {
-    background: rgba(20, 26, 36, 0.9);
-    border: 1px solid #3a4b66;
-    border-radius: 6px;
-    padding: 5px 8px;
-    color: #fff;
-    font-weight: bold;
+.toast-msg {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #f59e0b;
+    color: #fef3c7;
+    padding: 6px 14px;
+    border-radius: 8px;
     font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    animation: fadeToast 2.2s forwards;
+    white-space: nowrap;
+}
+
+.toast-msg.error {
+    border-color: #ef4444;
+    color: #fecaca;
+}
+
+.toast-msg.success {
+    border-color: #22c55e;
+    color: #bbf7d0;
+}
+
+@keyframes fadeToast {
+    0% { opacity: 0; transform: translateY(-10px); }
+    15% { opacity: 1; transform: translateY(0); }
+    80% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-10px); }
+}
+
+/* الشريط العلوي للموارد والمباني */
+#top-bar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 112px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.resources-group {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    pointer-events: auto;
+}
+
+.stat-pill {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 6px;
+    padding: 4px 8px;
     display: flex;
     align-items: center;
-    gap: 4px;
-}
-
-.lang-btn {
-    background: #0284c7;
-    border: 1px solid #38bdf8;
-    border-radius: 6px;
-    padding: 5px 10px;
-    color: #fff;
+    gap: 5px;
     font-weight: bold;
     font-size: 12px;
-    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
-.lang-btn:active {
-    background: #0369a1;
-}
-
-.power-bar {
-    width: 45px;
-    height: 8px;
-    background: #2b3545;
+.power-bar-bg {
+    width: 34px;
+    height: 7px;
+    background: #1e293b;
     border-radius: 4px;
     overflow: hidden;
 }
 
 #power-fill {
-    width: 80%;
+    width: 75%;
     height: 100%;
-    background: #38bdf8;
-    transition: width 0.3s ease;
+    background: linear-gradient(90deg, #22c55e, #38bdf8);
+    transition: width 0.3s;
+}
+
+#power-fill.low-power {
+    background: #ef4444;
+}
+
+.top-action-btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-weight: bold;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.top-action-btn:active {
+    transform: scale(0.95);
+}
+
+/* شريط المباني العلوي */
+#top-buildings-bar {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    pointer-events: auto;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+}
+
+.top-build-btn {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #38bdf8;
+    color: #fff;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    transition: 0.15s;
+}
+
+.top-build-btn:hover {
+    background: #1e3a5f;
+}
+
+.top-build-btn.locked {
+    border-color: #475569;
+    background: rgba(15, 23, 42, 0.65);
+    color: #94a3b8;
+    opacity: 0.78;
+}
+
+.top-build-btn .cost-tag {
+    color: #fbbf24;
+    font-size: 10px;
+}
+
+.top-build-btn.locked .cost-tag {
+    color: #94a3b8;
+}
+/* الخريطة المصغرة وأزرار المقر والبيع والإصلاح */
+#right-corner-hud {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 96px;
+    z-index: 20;
 }
 
 #minimap-box {
-    position: absolute;
-    top: 48px;
-    right: 10px;
-    width: 94px;
-    height: 94px;
-    background: rgba(15, 20, 28, 0.9);
-    border: 2px solid #475569;
-    border-radius: 8px;
-    z-index: 10;
-    overflow: hidden;
-}
-#side-panel {
-    position: absolute;
-    top: 150px;
-    right: 10px;
-    width: 108px;
-    background: rgba(20, 26, 36, 0.92);
-    border: 1px solid #3a4b66;
-    border-radius: 8px;
-    padding: 6px;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.panel-tabs {
-    display: flex;
-    gap: 4px;
-}
-
-.tab-btn {
-    flex: 1;
-    padding: 5px 2px;
-    font-size: 10px;
-    background: #1e293b;
-    color: #94a3b8;
-    border: 1px solid #334155;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.tab-btn.active {
-    background: #0284c7;
-    color: #fff;
-    border-color: #38bdf8;
-}
-
-.items-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 230px;
-    overflow-y: auto;
-}
-
-.build-card {
-    background: #1e293b;
-    border: 1px solid #475569;
+    width: 96px;
+    height: 96px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #38bdf8;
     border-radius: 6px;
-    padding: 6px 4px;
-    text-align: center;
-    color: #f8fafc;
-    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
-.build-card:active {
-    background: #0369a1;
-}
-
-.build-card .title {
-    font-size: 10px;
-    font-weight: bold;
+#minimap {
+    width: 100%;
+    height: 100%;
     display: block;
 }
 
-.build-card .cost {
-    font-size: 10px;
-    color: #fbbf24;
+.quick-base-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
-.action-btn {
-    width: 100%;
-    padding: 6px;
-    background: #334155;
+.hud-mini-btn {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 4px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.hud-mini-btn:hover {
+    border-color: #38bdf8;
+}
+
+#btn-repair {
+    background: #065f46;
+    border-color: #10b981;
     color: #fff;
+}
+
+#btn-sell {
+    background: #78350f;
+    border-color: #f59e0b;
+    color: #fff;
+}
+
+#btn-sell.active-mode {
+    background: #d97706;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+}
+
+/* شريط وضع البناء أو البيع */
+#mode-banner {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(2, 132, 199, 0.95);
+    border: 1px solid #bae6fd;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: bold;
+    z-index: 40;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+#mode-banner.hidden {
+    display: none;
+}
+
+#btn-cancel-mode {
+    background: #ef4444;
     border: none;
-    border-radius: 4px;
+    color: #fff;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
     font-size: 11px;
     font-weight: bold;
     cursor: pointer;
 }
 
+/* النافذة المنبثقة عند الضغط على مبنى */
+#building-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+}
+
+#building-modal.hidden {
+    display: none;
+}
+
+.modal-card {
+    background: rgba(15, 23, 42, 0.96);
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    padding: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+
+.modal-header h3 {
+    font-size: 15px;
+    color: #38bdf8;
+}
+
+#btn-close-modal {
+    background: #334155;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.modal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.modal-item-card {
+    background: #1e293b;
+    border: 1px solid #38bdf8;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.modal-item-card:hover {
+    background: #283548;
+    transform: translateY(-1px);
+}
+
+.modal-item-card.locked {
+    border-color: #475569;
+    opacity: 0.65;
+    background: #0f172a;
+}
+
+.modal-item-title {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.modal-item-meta {
+    font-size: 11px;
+    color: #fbbf24;
+}
+
+.modal-item-req {
+    font-size: 10px;
+    color: #f87171;
+    margin-top: 4px;
+}
+
+/* أزرار التحكم التكتيكية السفلية */
 #bottom-controls {
     position: absolute;
-    bottom: 14px;
+    bottom: 10px;
     left: 10px;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    z-index: 10;
+    z-index: 20;
+    max-width: calc(100vw - 120px);
 }
 
 .cmd-btn {
-    background: rgba(20, 26, 36, 0.92);
-    border: 1px solid #38bdf8;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #64748b;
     color: #fff;
-    padding: 9px 10px;
+    padding: 7px 11px;
     border-radius: 6px;
-    font-size: 11px;
     font-weight: bold;
+    font-size: 11px;
     cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    transition: 0.15s;
+}
+
+.cmd-btn:active {
+    transform: scale(0.95);
 }
 
 .cmd-btn.active-mode {
-    background: #16a34a;
-    border-color: #4ade80;
-    box-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+    background: #0284c7;
+    border-color: #38bdf8;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
 }
 
 .cmd-btn.danger {
+    background: #991b1b;
     border-color: #ef4444;
-    color: #fca5a5;
+}
+
+.cmd-btn.warning {
+    background: #78350f;
+    border-color: #f59e0b;
+}
+
+.cmd-btn.warning.active-mode {
+    background: #d97706;
+    border-color: #fde68a;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+}
+
+/* توافق شاشات الموبايل الصغيرة */
+@media (max-width: 850px), (max-height: 500px) {
+    #top-bar {
+        top: 5px;
+        left: 5px;
+        right: 84px;
+        gap: 4px;
+    }
+
+    .stat-pill {
+        padding: 3px 6px;
+        font-size: 11px;
+    }
+
+    .top-action-btn, .top-build-btn {
+        padding: 4px 6px;
+        font-size: 10px;
+    }
+
+    #right-corner-hud {
+        top: 5px;
+        right: 5px;
+        width: 74px;
+        gap: 4px;
+    }
+
+    #minimap-box {
+        width: 74px;
+        height: 74px;
+    }
+
+    .hud-mini-btn {
+        padding: 4px 2px;
+        font-size: 10px;
+    }
+
+    #bottom-controls {
+        bottom: 6px;
+        left: 6px;
+        gap: 4px;
+        max-width: calc(100vw - 90px);
+    }
+
+    .cmd-btn {
+        padding: 6px 8px;
+        font-size: 10px;
+    }
 }
