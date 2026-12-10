@@ -573,7 +573,7 @@ class DesertCommandGame {
         });
     }
 
-    findNearestEnemy(x, y, range, myTeam) {
+        findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
@@ -589,6 +589,7 @@ class DesertCommandGame {
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
+
 
     drawTerrain() {
         this.ctx.fillStyle = '#cfa96e';
@@ -689,7 +690,7 @@ class DesertCommandGame {
             this.ctx.fill();
         }
 
-        if (this.placingItem) {
+             if (this.placingItem) {
             const sz = this.placingItem.size;
             const valid = this.isValidPlacement(this.previewPos.x, this.previewPos.y, sz);
             this.ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.38)' : 'rgba(239, 68, 68, 0.45)';
