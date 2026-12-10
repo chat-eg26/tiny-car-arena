@@ -6,6 +6,7 @@ class DesertCommandGame {
         this.miniCtx = this.minimap.getContext('2d');
 
         this.credits = GAME_CONFIG.startingCredits;
+        this.enemyCredits = 5000;
         this.crystals = 150;
         this.power = GAME_CONFIG.startingPower;
 
@@ -13,16 +14,18 @@ class DesertCommandGame {
         this.units = [];
         this.projectiles = [];
         this.explosions = [];
+        this.crystalFields = [];
 
         this.placingItem = null;
         this.previewPos = { x: 0, y: 0 };
         this.sellMode = false;
+        this.repairMode = false;
 
-        this.camera = { x: 0, y: 0, zoom: 1.0 };
+        this.camera = { x: 0, y: 0, zoom: GAME_CONFIG.defaultZoom };
 
         this.pointers = new Map();
         this.initialPinchDist = null;
-        this.initialZoom = 1.0;
+        this.initialZoom = this.camera.zoom;
 
         this.isPanning = false;
         this.panStart = { x: 0, y: 0 };
@@ -43,25 +46,50 @@ class DesertCommandGame {
         this.loop();
     }
 
+    getSidebarWidth() {
+        const sb = document.getElementById('right-sidebar');
+        return sb ? sb.offsetWidth : 178;
+    }
+
     resize() {
         this.canvas.width = window.innerWidth;
         this.canvas.height = window.innerHeight;
+        this.clampCamera();
     }
 
     initWorld() {
-        this.buildings.push(new Building(180, 260, { id: 'hq', name: 'Command HQ', hp: 1500, size: 90 }, 'blue'));
-        this.units.push(new Unit(260, 340, GAME_CONFIG.catalog.armor[2], 'blue'));
-        this.units.push(new Unit(220, 360, GAME_CONFIG.catalog.armor[2], 'blue'));
+        const playerF = GAME_CONFIG.factions[GAME_CONFIG.playerFaction];
+        const enemyF = GAME_CONFIG.factions[GAME_CONFIG.enemyFaction];
 
-        this.buildings.push(new Building(750, 720, { id: 'hq', name: 'Enemy HQ', hp: 1500, size: 90 }, 'red'));
-        this.units.push(new Unit(640, 640, GAME_CONFIG.catalog.armor[1], 'red'));
-        this.units.push(new Unit(680, 780, GAME_CONFIG.catalog.armor[2], 'red'));
+        this.crystalFields.push(new CrystalField(520, 240, 5000));
+        this.crystalFields.push(new CrystalField(460, 780, 5000));
+        this.crystalFields.push(new CrystalField(1680, 1280, 5000));
+        this.crystalFields.push(new CrystalField(1150, 800, 6000));
+
+        this.buildings.push(new Building(260, 320, playerF.hq, 'blue', GAME_CONFIG.playerFaction));
+        this.units.push(new Unit(360, 410, playerF.vehicles[1], 'blue', GAME_CONFIG.playerFaction));
+        this.units.push(new Unit(310, 440, playerF.vehicles[1], 'blue', GAME_CONFIG.playerFaction));
+        this.units.push(new Unit(410, 360, playerF.vehicles[0], 'blue', GAME_CONFIG.playerFaction));
+
+        this.buildings.push(new Building(1880, 1280, enemyF.hq, 'red', GAME_CONFIG.enemyFaction));
+        this.units.push(new Unit(1750, 1180, enemyF.vehicles[1], 'red', GAME_CONFIG.enemyFaction));
+        this.units.push(new Unit(1790, 1240, enemyF.vehicles[0], 'red', GAME_CONFIG.enemyFaction));
 
         setInterval(() => {
-            this.credits += 35;
-            this.crystals += 5;
+            this.credits += 20;
             this.ui.updateStats();
-        }, 2000);
+        }, 2500);
+    }
+
+    recalculatePower() {
+        let total = GAME_CONFIG.startingPower;
+        this.buildings.forEach(b => {
+            if (b.team === 'blue' && b.hp > 0) {
+                total += (b.power || 0);
+            }
+        });
+        this.power = total;
+        this.ui.updateStats();
     }
 
     screenToWorld(clientX, clientY) {
@@ -72,14 +100,15 @@ class DesertCommandGame {
     }
 
     clampCamera() {
-        const viewW = this.canvas.width / this.camera.zoom;
+        const usableW = Math.max(100, this.canvas.width - this.getSidebarWidth());
+        const viewW = usableW / this.camera.zoom;
         const viewH = this.canvas.height / this.camera.zoom;
         this.camera.x = Math.max(0, Math.min(Math.max(0, GAME_CONFIG.mapWidth - viewW), this.camera.x));
         this.camera.y = Math.max(0, Math.min(Math.max(0, GAME_CONFIG.mapHeight - viewH), this.camera.y));
     }
 
     setZoom(newZoom, centerX, centerY) {
-        const clamped = Math.max(0.5, Math.min(2.2, newZoom));
+        const clamped = Math.max(0.45, Math.min(1.8, newZoom));
         const worldBefore = this.screenToWorld(centerX, centerY);
         this.camera.zoom = clamped;
         this.camera.x = worldBefore.x - centerX / this.camera.zoom;
@@ -90,12 +119,11 @@ class DesertCommandGame {
     toggleBoxSelectMode(forceState) {
         this.boxSelectMode = typeof forceState === 'boolean' ? forceState : !this.boxSelectMode;
         const btn = document.getElementById('btn-box-select');
-        if (btn) {
-            btn.classList.toggle('active-mode', this.boxSelectMode);
-        }
+        if (btn) btn.classList.toggle('active-mode', this.boxSelectMode);
     }
+
     findRedTargetAt(worldX, worldY) {
-        const hitRadius = Math.max(30, 38 / this.camera.zoom);
+        const hitRadius = Math.max(32, 42 / this.camera.zoom);
         for (let i = 0; i < this.units.length; i++) {
             const u = this.units[i];
             if (u.team === 'red' && u.hp > 0 && Math.hypot(u.x - worldX, u.y - worldY) <= hitRadius) {
@@ -105,7 +133,7 @@ class DesertCommandGame {
         for (let i = 0; i < this.buildings.length; i++) {
             const b = this.buildings[i];
             if (b.team === 'red' && b.hp > 0) {
-                const half = b.size / 2 + 8;
+                const half = b.size / 2 + 10;
                 if (Math.abs(b.x - worldX) <= half && Math.abs(b.y - worldY) <= half) {
                     return b;
                 }
@@ -123,6 +151,17 @@ class DesertCommandGame {
             const factor = e.deltaY < 0 ? 1.12 : 0.88;
             this.setZoom(this.camera.zoom * factor, e.clientX, e.clientY);
         }, { passive: false });
+
+        this.minimap.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const rect = this.minimap.getBoundingClientRect();
+            const rx = (e.clientX - rect.left) / rect.width;
+            const ry = (e.clientY - rect.top) / rect.height;
+            const usableW = this.canvas.width - this.getSidebarWidth();
+            this.camera.x = rx * GAME_CONFIG.mapWidth - (usableW / this.camera.zoom) / 2;
+            this.camera.y = ry * GAME_CONFIG.mapHeight - (this.canvas.height / this.camera.zoom) / 2;
+            this.clampCamera();
+        });
 
         this.canvas.addEventListener('pointerdown', (e) => {
             if (e.cancelable) e.preventDefault();
@@ -151,7 +190,12 @@ class DesertCommandGame {
                 return;
             }
 
-            const hitRadius = Math.max(32, 40 / this.camera.zoom);
+            if (this.repairMode) {
+                this.repairBuildingAt(world.x, world.y);
+                return;
+            }
+
+            const hitRadius = Math.max(32, 42 / this.camera.zoom);
             let hitUnit = null;
             let minHitDist = hitRadius;
 
@@ -177,7 +221,7 @@ class DesertCommandGame {
                 if (hitUnit) {
                     const viewLeft = this.camera.x;
                     const viewTop = this.camera.y;
-                    const viewRight = this.camera.x + this.canvas.width / this.camera.zoom;
+                    const viewRight = this.camera.x + (this.canvas.width - this.getSidebarWidth()) / this.camera.zoom;
                     const viewBottom = this.camera.y + this.canvas.height / this.camera.zoom;
 
                     this.units.forEach(u => {
@@ -200,7 +244,6 @@ class DesertCommandGame {
                 return;
             }
 
-            const hitBuilding = this.findBlueBuildingAt(world.x, world.y);
             const hitEnemy = this.findRedTargetAt(world.x, world.y);
             const selectedUnits = this.units.filter(u => u.team === 'blue' && u.selected);
 
@@ -217,9 +260,6 @@ class DesertCommandGame {
                 });
                 this.ui.updateSelectionUI();
                 this.ui.showToast(t.targetLocked, 'info');
-            } else if (hitBuilding && ['hq', 'barracks', 'war_factory'].includes(hitBuilding.id)) {
-                clearTimeout(this.moveTimer);
-                this.ui.openBuildingModal(hitBuilding);
             } else {
                 if (selectedUnits.length > 0 && (e.pointerType !== 'mouse' || e.button === 0 || e.button === 2)) {
                     clearTimeout(this.moveTimer);
@@ -227,11 +267,11 @@ class DesertCommandGame {
                         selectedUnits.forEach((u, idx) => {
                             if (u.selected) {
                                 u.forcedTarget = null;
-                                u.targetX = world.x + (idx % 3) * 35;
-                                u.targetY = world.y + Math.floor(idx / 3) * 35;
+                                u.targetX = world.x + (idx % 3) * 38;
+                                u.targetY = world.y + Math.floor(idx / 3) * 38;
                             }
                         });
-                    }, 250);
+                    }, 220);
                 } else {
                     this.isPanning = true;
                     this.panStart = {
@@ -241,6 +281,7 @@ class DesertCommandGame {
                 }
             }
         }, { passive: false });
+
         this.canvas.addEventListener('pointermove', (e) => {
             const hoverWorld = this.screenToWorld(e.clientX, e.clientY);
             this.previewPos = { x: hoverWorld.x, y: hoverWorld.y };
@@ -273,9 +314,7 @@ class DesertCommandGame {
 
         const endPointer = (e) => {
             this.pointers.delete(e.pointerId);
-            if (this.pointers.size < 2) {
-                this.initialPinchDist = null;
-            }
+            if (this.pointers.size < 2) this.initialPinchDist = null;
 
             if (this.isBoxDragging) {
                 const minX = Math.min(this.boxStart.x, this.boxEnd.x);
@@ -306,7 +345,7 @@ class DesertCommandGame {
         for (let i = this.buildings.length - 1; i >= 0; i--) {
             const b = this.buildings[i];
             if (b.team === 'blue') {
-                const half = b.size / 2 + 6;
+                const half = b.size / 2 + 8;
                 if (Math.abs(b.x - worldX) <= half && Math.abs(b.y - worldY) <= half) {
                     return b;
                 }
@@ -317,14 +356,16 @@ class DesertCommandGame {
 
     isValidPlacement(x, y, size) {
         const half = size / 2;
-        if (x - half < 10 || x + half > GAME_CONFIG.mapWidth - 10 || y - half < 10 || y + half > GAME_CONFIG.mapHeight - 10) {
+        if (x - half < 15 || x + half > GAME_CONFIG.mapWidth - 15 || y - half < 15 || y + half > GAME_CONFIG.mapHeight - 15) {
             return false;
         }
-        if (Math.hypot(x - 320, y - 440) < half + 28) return false;
-
+        for (let i = 0; i < this.crystalFields.length; i++) {
+            const f = this.crystalFields[i];
+            if (Math.hypot(x - f.x, y - f.y) < half + f.radius) return false;
+        }
         for (let i = 0; i < this.buildings.length; i++) {
             const b = this.buildings[i];
-            const minDist = (size + b.size) / 2 + 12;
+            const minDist = (size + b.size) / 2 + 14;
             if (Math.abs(x - b.x) < minDist && Math.abs(y - b.y) < minDist) {
                 return false;
             }
@@ -359,11 +400,24 @@ class DesertCommandGame {
 
         this.credits -= this.placingItem.cost;
         this.power += this.placingItem.power || 0;
-        this.buildings.push(new Building(x, y, this.placingItem, 'blue'));
+        const newB = new Building(x, y, this.placingItem, 'blue', GAME_CONFIG.playerFaction);
+        this.buildings.push(newB);
+
+        if (this.placingItem.spawnsHarvester) {
+            const faction = GAME_CONFIG.factions[GAME_CONFIG.playerFaction];
+            const harvData = faction.vehicles.find(v => v.isHarvester);
+            if (harvData) {
+                const harv = new Unit(x, y + 60, harvData, 'blue', GAME_CONFIG.playerFaction);
+                harv.homeRefinery = newB;
+                this.units.push(harv);
+            }
+        }
+
         this.placingItem = null;
         this.ui.hideModeBanner();
         this.ui.updateStats();
     }
+
     toggleSellMode() {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
         if (this.sellMode) {
@@ -387,25 +441,62 @@ class DesertCommandGame {
         }
         const refund = Math.floor((b.cost || 0) * 0.5);
         this.credits += refund;
-        this.power -= (b.power || 0);
         b.hp = 0;
+        this.recalculatePower();
+        this.cancelActiveModes();
+        this.ui.showToast(t.soldMsg + refund, 'success');
+    }
+
+    toggleRepairMode() {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        if (this.repairMode) {
+            this.cancelActiveModes();
+            return;
+        }
+        this.cancelActiveModes();
+        this.repairMode = true;
+        const btn = document.getElementById('btn-repair');
+        if (btn) btn.classList.add('active-mode');
+        this.ui.showModeBanner(t.repairHint);
+    }
+
+    repairBuildingAt(x, y) {
+        const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+        const b = this.findBlueBuildingAt(x, y);
+        if (!b) return;
+        if (b.hp >= b.maxHp) {
+            this.ui.showToast(t.noRepairNeeded, 'info');
+            return;
+        }
+        const missingHp = b.maxHp - b.hp;
+        const repairCost = Math.max(25, Math.floor((missingHp / b.maxHp) * (b.cost || 400) * 0.35));
+        if (this.credits < repairCost) {
+            this.ui.showToast(t.noCredits, 'error');
+            return;
+        }
+        this.credits -= repairCost;
+        b.hp = b.maxHp;
         this.cancelActiveModes();
         this.ui.updateStats();
-        this.ui.showToast(t.soldMsg + refund, 'success');
+        this.ui.showToast(t.repairedMsg, 'success');
     }
 
     cancelActiveModes() {
         this.placingItem = null;
         this.sellMode = false;
+        this.repairMode = false;
         const sellBtn = document.getElementById('btn-sell');
+        const repBtn = document.getElementById('btn-repair');
         if (sellBtn) sellBtn.classList.remove('active-mode');
+        if (repBtn) repBtn.classList.remove('active-mode');
         this.ui.hideModeBanner();
     }
 
     focusOnHQ() {
         const hq = this.buildings.find(b => b.team === 'blue' && b.id === 'hq');
         if (!hq) return;
-        this.camera.x = hq.x - (this.canvas.width / this.camera.zoom) / 2;
+        const usableW = this.canvas.width - this.getSidebarWidth();
+        this.camera.x = hq.x - (usableW / this.camera.zoom) / 2;
         this.camera.y = hq.y - (this.canvas.height / this.camera.zoom) / 2;
         this.clampCamera();
     }
@@ -425,14 +516,12 @@ class DesertCommandGame {
         this.ui.showToast(nextState ? t.ceasefireOn : t.ceasefireOff, 'info');
     }
 
-    trainUnit(item, facility) {
+    trainUnit(item) {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
-        const isInfantry = item.type === 'infantry';
-        const reqBuildingId = isInfantry ? 'barracks' : 'war_factory';
-        const spawnBuilding = facility || this.buildings.find(b => b.team === 'blue' && b.id === reqBuildingId);
+        const spawnBuilding = this.buildings.find(b => b.team === 'blue' && b.id === item.reqBuilding);
 
         if (!spawnBuilding) {
-            this.ui.showToast(isInfantry ? t.reqBarracks : t.reqFactory, 'error');
+            this.ui.showToast(t.reqBuilding, 'error');
             return;
         }
         if (item.cost > this.credits) {
@@ -441,9 +530,9 @@ class DesertCommandGame {
         }
 
         this.credits -= item.cost;
-        const unit = new Unit(spawnBuilding.x + 55, spawnBuilding.y + 55, item, 'blue');
-        unit.targetX = spawnBuilding.x + 95;
-        unit.targetY = spawnBuilding.y + 95;
+        const unit = new Unit(spawnBuilding.x + 55, spawnBuilding.y + 55, item, 'blue', GAME_CONFIG.playerFaction);
+        unit.targetX = spawnBuilding.x + 105;
+        unit.targetY = spawnBuilding.y + 105;
         this.units.push(unit);
         this.ui.updateStats();
     }
@@ -483,111 +572,80 @@ class DesertCommandGame {
             }
         });
     }
+
     findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
-        for (let i = 0; allEntities.length > i; i++) {
-            const entity = allEntities[i];
-            if (entity.team !== myTeam && entity.hp > 0) {
+        for (let i = 0; i  0) {
                 const d = Math.hypot(entity.x - x, entity.y - y);
-                if (minDist > d) {
-                    minDist = d;
-                    nearest = entity;
-                }
-            }
-        }
-        return nearest;
-    }
-
-    update() {
-        for (let i = 0; this.buildings.length > i; i++) {
-            if (this.buildings[i].update) this.buildings[i].update(this);
-        }
-        for (let i = 0; this.units.length > i; i++) {
-            if (this.units[i].update) this.units[i].update(this);
-        }
-        for (let i = 0; this.projectiles.length > i; i++) {
-            if (this.projectiles[i].update) this.projectiles[i].update(this);
-        }
-
-        this.buildings = this.buildings.filter(b => b.hp > 0);
+                if (d  b.hp > 0);
         this.units = this.units.filter(u => u.hp > 0);
         this.projectiles = this.projectiles.filter(p => p.active);
 
-        for (let i = 0; this.explosions.length > i; i++) {
+        for (let i = 0; i < this.explosions.length; i++) {
             this.explosions[i].radius += 1.8;
             this.explosions[i].alpha -= 0.05;
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
-
-        if (!this.isPanning && !this.isBoxDragging && this.pointers.size === 0) {
-            const movingSelected = this.units.filter(u => u.team === 'blue' && u.selected && Math.hypot(u.targetX - u.x, u.targetY - u.y) > 8);
-            if (movingSelected.length > 0) {
-                let avgX = 0;
-                let avgY = 0;
-                movingSelected.forEach(u => { avgX += u.x; avgY += u.y; });
-                avgX /= movingSelected.length;
-                avgY /= movingSelected.length;
-
-                const screenX = (avgX - this.camera.x) * this.camera.zoom;
-                const screenY = (avgY - this.camera.y) * this.camera.zoom;
-                const margin = Math.min(200, this.canvas.width * 0.22);
-                const panStep = 6 / this.camera.zoom;
-
-                if (screenX > this.canvas.width - margin) this.camera.x += panStep;
-                if (screenX < margin) this.camera.x -= panStep;
-                if (screenY > this.canvas.height - margin) this.camera.y += panStep;
-                if (screenY < margin) this.camera.y -= panStep;
-                this.clampCamera();
-            }
-        }
     }
 
     drawTerrain() {
-        this.ctx.fillStyle = '#c8a165';
+        this.ctx.fillStyle = '#cfa96e';
         this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
 
-        this.ctx.strokeStyle = 'rgba(130, 95, 50, 0.22)';
+        this.ctx.strokeStyle = 'rgba(120, 85, 42, 0.25)';
         this.ctx.lineWidth = 1;
-        for (let x = 0; GAME_CONFIG.mapWidth > x; x += 80) {
+        for (let x = 0; x <= GAME_CONFIG.mapWidth; x += 100) {
             this.ctx.beginPath();
             this.ctx.moveTo(x, 0);
             this.ctx.lineTo(x, GAME_CONFIG.mapHeight);
             this.ctx.stroke();
         }
-        for (let y = 0; GAME_CONFIG.mapHeight > y; y += 80) {
+        for (let y = 0; y <= GAME_CONFIG.mapHeight; y += 100) {
             this.ctx.beginPath();
             this.ctx.moveTo(0, y);
             this.ctx.lineTo(GAME_CONFIG.mapWidth, y);
             this.ctx.stroke();
         }
 
-        this.ctx.fillStyle = '#06b6d4';
-        this.ctx.beginPath();
-        this.ctx.arc(320, 440, 26, 0, Math.PI * 2);
-        this.ctx.fill();
+        for (let i = 0; i < this.crystalFields.length; i++) {
+            this.crystalFields[i].draw(this.ctx);
+        }
     }
 
     drawMinimap() {
-        const scale = 90 / GAME_CONFIG.mapWidth;
-        this.miniCtx.fillStyle = '#1e293b';
-        this.miniCtx.fillRect(0, 0, 90, 90);
+        const mw = this.minimap.width;
+        const mh = this.minimap.height;
+        const scaleX = mw / GAME_CONFIG.mapWidth;
+        const scaleY = mh / GAME_CONFIG.mapHeight;
+
+        this.miniCtx.fillStyle = '#0f172a';
+        this.miniCtx.fillRect(0, 0, mw, mh);
+
+        this.crystalFields.forEach(f => {
+            if (f.amount > 0) {
+                this.miniCtx.fillStyle = '#f59e0b';
+                this.miniCtx.fillRect(f.x * scaleX - 2, f.y * scaleY - 2, 4, 4);
+            }
+        });
 
         const all = this.buildings.concat(this.units);
-        for (let i = 0; all.length > i; i++) {
+        for (let i = 0; i < all.length; i++) {
             const e = all[i];
             this.miniCtx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#ef4444';
-            this.miniCtx.fillRect(e.x * scale - 2, e.y * scale - 2, 4, 4);
+            const dotSize = e instanceof Building ? 5 : 3;
+            this.miniCtx.fillRect(e.x * scaleX - dotSize / 2, e.y * scaleY - dotSize / 2, dotSize, dotSize);
         }
 
+        const usableW = this.canvas.width - this.getSidebarWidth();
         this.miniCtx.strokeStyle = '#ffffff';
-        this.miniCtx.lineWidth = 1;
+        this.miniCtx.lineWidth = 1.2;
         this.miniCtx.strokeRect(
-            this.camera.x * scale,
-            this.camera.y * scale,
-            (this.canvas.width / this.camera.zoom) * scale,
-            (this.canvas.height / this.camera.zoom) * scale
+            this.camera.x * scaleX,
+            this.camera.y * scaleY,
+            (usableW / this.camera.zoom) * scaleX,
+            (this.canvas.height / this.camera.zoom) * scaleY
         );
     }
 
@@ -598,9 +656,16 @@ class DesertCommandGame {
         this.ctx.translate(-this.camera.x, -this.camera.y);
 
         this.drawTerrain();
-        for (let i = 0; this.buildings.length > i; i++) this.buildings[i].draw(this.ctx);
-        for (let i = 0; this.units.length > i; i++) this.units[i].draw(this.ctx);
-        for (let i = 0; this.projectiles.length > i; i++) this.projectiles[i].draw(this.ctx);
+        for (let i = 0; i < this.buildings.length; i++) this.buildings[i].draw(this.ctx);
+
+        for (let i = 0; i < this.units.length; i++) {
+            if (this.units[i].type !== 'aircraft') this.units[i].draw(this.ctx);
+        }
+        for (let i = 0; i < this.units.length; i++) {
+            if (this.units[i].type === 'aircraft') this.units[i].draw(this.ctx);
+        }
+
+        for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].draw(this.ctx);
 
         const activeTargets = new Set();
         this.units.forEach(u => {
@@ -616,7 +681,7 @@ class DesertCommandGame {
             this.ctx.stroke();
         });
 
-        for (let i = 0; this.explosions.length > i; i++) {
+        for (let i = 0; i < this.explosions.length; i++) {
             const ex = this.explosions[i];
             this.ctx.fillStyle = 'rgba(249, 115, 22, ' + ex.alpha + ')';
             this.ctx.beginPath();
@@ -657,11 +722,11 @@ class DesertCommandGame {
         requestAnimationFrame(() => this.loop());
     }
 
-    createExplosion(x, y) {
+    createExplosion(x, y, maxR = 8) {
         this.explosions.push({
             x: x,
             y: y,
-            radius: 6,
+            radius: maxR * 0.5,
             alpha: 1
         });
     }
