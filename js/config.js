@@ -3,7 +3,7 @@ const GAME_CONFIG = {
     mapHeight: 1600,
     startingCredits: 5000,
     startingPower: 50,
-    defaultZoom: 0.72,
+    defaultZoom: 0.55,
     lang: 'ar',
     playerFaction: 'modern',
     enemyFaction: 'saladin',
@@ -76,31 +76,32 @@ const GAME_CONFIG = {
     },
 
     factions: {
-        modern: {
+                      modern: {
             name: 'Modern Force',
             nameAr: 'الجيش الحديث',
-            hq: { id: 'hq', name: 'Command HQ', nameAr: 'المقر الرئيسي', hp: 2000, size: 96, img: 'hq.png', icon: '🏛️' },
+            hq: { id: 'hq', name: 'Command HQ', nameAr: 'المقر الرئيسي', hp: 2000, size: 135, img: 'hq.png', icon: '🏛️' },
             buildings: [
-                { id: 'power_plant', category: 'buildings', name: 'Power Plant', nameAr: 'محطة طاقة', cost: 400, power: 120, hp: 650, size: 64, img: 'power_plant.png', icon: '⚡', reqBuilding: null },
-                { id: 'refinery', category: 'buildings', name: 'Ore Refinery', nameAr: 'مصفاة موارد', cost: 800, power: -30, hp: 900, size: 78, img: 'refinery.png', icon: '🏭', spawnsHarvester: true, reqBuilding: 'power_plant' },
-                { id: 'barracks', category: 'buildings', name: 'Barracks', nameAr: 'ثكنة مشاة', cost: 500, power: -25, hp: 800, size: 68, img: 'barracks.png', icon: '⛺', reqBuilding: 'power_plant' },
-                { id: 'war_factory', category: 'buildings', name: 'War Factory', nameAr: 'مصنع دبابات', cost: 1000, power: -50, hp: 1200, size: 84, img: 'war_factory.png', icon: '🏗️', reqBuilding: 'barracks' },
-                { id: 'airfield', category: 'buildings', name: 'Air Support Pad', nameAr: 'مهبط طائرات', cost: 1200, power: -60, hp: 1000, size: 80, img: 'airfield.png', icon: '🚁', reqBuilding: 'war_factory' },
-                { id: 'turret', category: 'defense', name: 'Laser Turret', nameAr: 'برج دفاع', cost: 600, power: -30, hp: 550, size: 46, range: 260, damage: 26, fireRate: 40, img: 'turret.png', icon: '🗼', reqBuilding: 'barracks' }
+                { id: 'power_plant', category: 'buildings', name: 'Power Plant', nameAr: 'محطة طاقة', cost: 400, power: 120, hp: 650, size: 88, img: 'power_plant.png', icon: '⚡', reqBuilding: null },
+                { id: 'refinery', category: 'buildings', name: 'Ore Refinery', nameAr: 'مصفاة موارد', cost: 800, power: -30, hp: 900, size: 112, img: 'refinery.png', icon: '🏭', spawnsHarvester: true, reqBuilding: 'power_plant' },
+                { id: 'barracks', category: 'buildings', name: 'Barracks', nameAr: 'ثكنة مشاة', cost: 500, power: -25, hp: 800, size: 96, img: 'barracks.png', icon: '⛺', reqBuilding: 'power_plant' },
+                { id: 'war_factory', category: 'buildings', name: 'War Factory', nameAr: 'مصنع دبابات', cost: 1000, power: -50, hp: 1200, size: 120, img: 'war_factory.png', icon: '🏗️', reqBuilding: 'barracks' },
+                { id: 'airfield', category: 'buildings', name: 'Air Support Pad', nameAr: 'مهبط طائرات', cost: 1200, power: -60, hp: 1000, size: 112, img: 'airfield.png', icon: '🚁', reqBuilding: 'war_factory' },
+                { id: 'turret', category: 'defense', name: 'Laser Turret', nameAr: 'برج دفاع', cost: 600, power: -30, hp: 550, size: 64, range: 290, damage: 26, fireRate: 40, img: 'turret.png', icon: '🗼', reqBuilding: 'barracks' }
             ],
             infantry: [
-                { id: 'rifleman', role: 'basic', name: 'Rifleman', nameAr: 'جندي مشاة', type: 'infantry', cost: 100, hp: 90, speed: 1.8, range: 150, damage: 10, fireRate: 28, size: 16, img: 'rifleman.png', icon: '🪖', reqBuilding: 'barracks' },
-                { id: 'rocketeer', role: 'anti_tank', name: 'Rocketeer', nameAr: 'مضاد دبابات', type: 'infantry', cost: 250, hp: 120, speed: 1.5, range: 210, damage: 34, vsArmorMult: 1.8, fireRate: 60, size: 18, img: 'rocketeer.png', icon: '🚀', reqBuilding: 'barracks' },
-                { id: 'engineer', role: 'engineer', name: 'Combat Engineer', nameAr: 'مهندس عسكري', type: 'infantry', cost: 350, hp: 85, speed: 1.7, range: 35, damage: 0, fireRate: 0, size: 17, img: 'engineer.png', icon: '🔧', isEngineer: true, reqBuilding: 'barracks' }
+                { id: 'rifleman', role: 'basic', name: 'Rifleman', nameAr: 'جندي مشاة', type: 'infantry', cost: 100, hp: 90, speed: 1.8, range: 170, damage: 10, fireRate: 28, size: 24, img: 'rifleman.png', icon: '🪖', reqBuilding: 'barracks' },
+                { id: 'rocketeer', role: 'anti_tank', name: 'Rocketeer', nameAr: 'مضاد دبابات', type: 'infantry', cost: 250, hp: 120, speed: 1.5, range: 235, damage: 34, vsArmorMult: 1.8, fireRate: 60, size: 26, img: 'rocketeer.png', icon: '🚀', reqBuilding: 'barracks' },
+                { id: 'engineer', role: 'engineer', name: 'Combat Engineer', nameAr: 'مهندس عسكري', type: 'infantry', cost: 350, hp: 85, speed: 1.7, range: 35, damage: 0, fireRate: 0, size: 25, img: 'engineer.png', icon: '🔧', isEngineer: true, reqBuilding: 'barracks' }
             ],
             vehicles: [
-                { id: 'buggy', role: 'recon', name: 'Recon Buggy', nameAr: 'سيارة مدرعة', type: 'vehicle', cost: 300, hp: 200, speed: 3.3, range: 175, damage: 16, fireRate: 24, size: 26, img: 'buggy.png', icon: '🚙', reqBuilding: 'war_factory' },
-                { id: 'tank', role: 'mbt', name: 'Battle Tank', nameAr: 'دبابة قتالية', type: 'vehicle', cost: 750, hp: 520, speed: 2.0, range: 215, damage: 45, fireRate: 52, size: 32, img: 'tank.png', icon: '🚜', reqBuilding: 'war_factory' },
-                { id: 'mlrs', role: 'artillery', name: 'Vulcan MLRS', nameAr: 'راجمة صواريخ', type: 'vehicle', cost: 1100, hp: 340, speed: 1.5, range: 340, damage: 75, splash: 45, fireRate: 85, size: 34, img: 'mlrs.png', icon: '🚛', reqBuilding: 'war_factory' },
-                { id: 'heli', role: 'air', name: 'Strike Helicopter', nameAr: 'مروحية هجومية', type: 'aircraft', cost: 1300, hp: 380, speed: 3.6, range: 220, damage: 38, fireRate: 32, size: 34, img: 'heli.png', icon: '🚁', reqBuilding: 'airfield' },
-                { id: 'harvester', role: 'economy', name: 'Ore Harvester', nameAr: 'شاحنة حصاد', type: 'vehicle', cost: 600, hp: 450, speed: 2.1, range: 0, damage: 0, fireRate: 0, size: 30, img: 'harvester.png', icon: '🚚', isHarvester: true, reqBuilding: 'refinery' }
+                { id: 'buggy', role: 'recon', name: 'Recon Buggy', nameAr: 'سيارة مدرعة', type: 'vehicle', cost: 300, hp: 200, speed: 3.3, range: 195, damage: 16, fireRate: 24, size: 36, img: 'buggy.png', icon: '🚙', reqBuilding: 'war_factory' },
+                { id: 'tank', role: 'mbt', name: 'Battle Tank', nameAr: 'دبابة قتالية', type: 'vehicle', cost: 750, hp: 520, speed: 2.0, range: 240, damage: 45, fireRate: 52, size: 44, img: 'tank.png', icon: '🚜', reqBuilding: 'war_factory' },
+                { id: 'mlrs', role: 'artillery', name: 'Vulcan MLRS', nameAr: 'راجمة صواريخ', type: 'vehicle', cost: 1100, hp: 340, speed: 1.5, range: 380, damage: 75, splash: 50, fireRate: 85, size: 46, img: 'mlrs.png', icon: '🚛', reqBuilding: 'war_factory' },
+                { id: 'heli', role: 'air', name: 'Strike Helicopter', nameAr: 'مروحية هجومية', type: 'aircraft', cost: 1300, hp: 380, speed: 3.6, range: 250, damage: 38, fireRate: 32, size: 46, img: 'heli.png', icon: '🚁', reqBuilding: 'airfield' },
+                { id: 'harvester', role: 'economy', name: 'Ore Harvester', nameAr: 'شاحنة حصاد', type: 'vehicle', cost: 600, hp: 450, speed: 2.1, range: 0, damage: 0, fireRate: 0, size: 42, img: 'harvester.png', icon: '🚚', isHarvester: true, reqBuilding: 'refinery' }
             ]
         },
+
 
         saladin: {
             name: 'Saladin Army',
