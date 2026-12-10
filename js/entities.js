@@ -332,13 +332,19 @@ class Unit {
         ctx.ellipse(0, shadowOffset, this.size * 0.55, this.size * 0.35, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (sprite) {
-            if (Math.cos(this.angle) < -0.15) {
+              if (sprite) {
+            const movingLeft = Math.cos(this.angle) < -0.1;
+            if (movingLeft) {
                 ctx.scale(-1, 1);
             }
-            const drawSz = this.size * 1.65;
+            const tilt = Math.sin(this.angle) * 0.28;
+            ctx.rotate(tilt);
+
+            const drawSz = this.size * 1.75;
             ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
-        } else {
+        }
+
+        else {
             ctx.rotate(this.angle);
             if (this.type === 'infantry') {
                 ctx.fillStyle = primary;
