@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Desert Command</title>
+    <title>Desert Command: Ages of War</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/style.css?v=16">
+    <link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
-    <!-- شاشة إجبار الوضع الأفقي للموبايل فقط -->
+    <!-- شاشة إجبار الوضع الأفقي للموبايل -->
     <div id="rotate-overlay">
         <div class="rotate-box">
             <div class="rotate-icon">📱↻</div>
@@ -16,65 +16,96 @@
         </div>
     </div>
 
-    <!-- حاوية الإشعارات العائمة -->
+    <!-- حاوية الإشعارات -->
     <div id="toast-container"></div>
 
     <div id="game-wrapper">
         <canvas id="battlefield"></canvas>
 
-        <!-- الشريط العلوي المتكامل -->
-        <div id="top-bar">
-            <div class="resources-group">
+        <!-- شريط الموارد العلوي الأيسر النظيف -->
+        <div id="top-left-hud">
+            <div class="resources-row">
                 <div class="stat-pill power-pill">
-                    <span>⚡</span>
+                    <span class="res-icon">⚡</span>
                     <div class="power-bar-bg"><div id="power-fill"></div></div>
                     <span id="power-val">50</span>
                 </div>
                 <div class="stat-pill">
-                    <span>💰</span>
+                    <span class="res-icon">💰</span>
                     <span id="credits-val">5000</span>
+                    <span class="res-currency">$</span>
                 </div>
                 <div class="stat-pill">
-                    <span>💎</span>
+                    <span class="res-icon">💎</span>
                     <span id="crystals-val">150</span>
                 </div>
-                <button id="btn-lang" class="top-action-btn">عربي</button>
-                <button id="btn-fullscreen" class="top-action-btn" title="Fullscreen & Rotate">⛶</button>
             </div>
 
-            <!-- شريط المباني العلوي -->
-            <div id="top-buildings-bar" class="top-scroll-bar"></div>
-
-            <!-- شريط الجنود والدبابات العلوي -->
-            <div id="top-units-bar" class="top-scroll-bar"></div>
+            <div class="top-tools-row">
+                <button id="btn-settings" class="square-icon-btn" title="Settings">⚙️</button>
+                <button id="btn-hq-focus" class="square-icon-btn" title="Focus HQ">🏠</button>
+            </div>
         </div>
 
-        <!-- الخريطة المصغرة وأزرار المقر والبيع -->
-        <div id="right-corner-hud">
+        <!-- قائمة الإعدادات المنبثقة -->
+        <div id="settings-modal" class="modal-backdrop hidden">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3 id="settings-title">Game Settings</h3>
+                    <button id="btn-close-settings" class="close-btn">✖</button>
+                </div>
+                <div class="settings-list">
+                    <div class="setting-row">
+                        <span id="lbl-faction">Player Army:</span>
+                        <select id="select-faction" class="hud-select">
+                            <option value="modern">Modern Force (الجيش الحديث)</option>
+                            <option value="saladin">Saladin Army (جيش صلاح الدين - قريباً)</option>
+                        </select>
+                    </div>
+                    <div class="setting-row">
+                        <span id="lbl-language">Language:</span>
+                        <button id="btn-lang" class="modal-action-btn">عربي</button>
+                    </div>
+                    <div class="setting-row">
+                        <span id="lbl-fullscreen">Display:</span>
+                        <button id="btn-fullscreen" class="modal-action-btn">⛶ Fullscreen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الشريط الجانبي الأيمن المتكامل (مطابق للتصميم الاحترافي) -->
+        <aside id="right-sidebar">
             <div id="minimap-box">
-                <canvas id="minimap" width="90" height="90"></canvas>
+                <canvas id="minimap" width="140" height="110"></canvas>
             </div>
-            <div class="quick-base-btns">
-                <button id="btn-hq-focus" class="hud-mini-btn">🏠 HQ</button>
-                <button id="btn-sell" class="hud-mini-btn">💲 Sell</button>
-            </div>
-        </div>
 
-        <!-- شريط إلغاء وضع البناء أو البيع -->
+            <!-- أزرار التبويب الأربعة -->
+            <div id="sidebar-tabs">
+                <button class="side-tab active" data-tab="buildings" title="Buildings">🏠</button>
+                <button class="side-tab" data-tab="defense" title="Defense">🛡️</button>
+                <button class="side-tab" data-tab="infantry" title="Infantry">🪖</button>
+                <button class="side-tab" data-tab="vehicles" title="Vehicles & Air">🚜</button>
+            </div>
+
+            <!-- شبكة العناصر القابلة للبناء والتدريب -->
+            <div id="sidebar-grid"></div>
+
+            <!-- أزرار البيع والإصلاح السفلية -->
+            <div id="sidebar-footer">
+                <button id="btn-sell" class="side-footer-btn sell-btn">
+                    <span id="txt-sell">بيع</span> <span class="gold-sign">$</span>
+                </button>
+                <button id="btn-repair" class="side-footer-btn repair-btn">
+                    <span id="txt-repair">إصلاح</span> <span>🔧</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- شريط وضع البناء أو البيع أو الإصلاح -->
         <div id="mode-banner" class="hidden">
             <span id="mode-banner-text">اختر مكان البناء</span>
             <button id="btn-cancel-mode">✖</button>
-        </div>
-
-        <!-- النافذة المنبثقة عند الضغط على مبنى -->
-        <div id="building-modal" class="hidden">
-            <div class="modal-card">
-                <div class="modal-header">
-                    <h3 id="modal-title">Command HQ</h3>
-                    <button id="btn-close-modal">✖</button>
-                </div>
-                <div id="modal-grid" class="modal-grid"></div>
-            </div>
         </div>
 
         <!-- شارة عداد الوحدات المحددة -->
@@ -83,19 +114,34 @@
             <button id="btn-clear-selection">✖</button>
         </div>
 
-        <!-- أزرار التحكم التكتيكية السفلية -->
+        <!-- أزرار التحكم التكتيكية السفلية اليسرى -->
         <div id="bottom-controls">
-            <button id="btn-box-select" class="cmd-btn">⛶ BOX SELECT</button>
-            <button id="btn-select-all" class="cmd-btn">SELECT ALL</button>
-            <button id="btn-attack" class="cmd-btn danger">ATTACK</button>
-            <button id="btn-ceasefire" class="cmd-btn warning">🚫 HOLD FIRE</button>
-            <button id="btn-hold" class="cmd-btn">HOLD</button>
+            <button id="btn-box-select" class="tac-btn">
+                <span class="tac-icon">⬚</span>
+                <span id="txt-box-select" class="tac-label">مربع اختيار</span>
+            </button>
+            <button id="btn-select-all" class="tac-btn">
+                <span class="tac-icon">👥</span>
+                <span id="txt-select-all" class="tac-label">تحديد الكل</span>
+            </button>
+            <button id="btn-attack" class="tac-btn danger">
+                <span class="tac-icon">🎯</span>
+                <span id="txt-attack" class="tac-label">هجوم</span>
+            </button>
+            <button id="btn-ceasefire" class="tac-btn warning">
+                <span class="tac-icon">⚔️</span>
+                <span id="txt-ceasefire" class="tac-label">توقف النار</span>
+            </button>
+            <button id="btn-hold" class="tac-btn">
+                <span class="tac-icon">🛡️</span>
+                <span id="txt-hold" class="tac-label">ثبات / مسك</span>
+            </button>
         </div>
     </div>
 
-    <script src="js/config.js?v=16"></script>
-    <script src="js/entities.js?v=16"></script>
-    <script src="js/ui.js?v=16"></script>
-    <script src="js/main.js?v=16"></script>
+    <script src="js/config.js?v=20"></script>
+    <script src="js/entities.js?v=20"></script>
+    <script src="js/ui.js?v=20"></script>
+    <script src="js/main.js?v=20"></script>
 </body>
 </html>
