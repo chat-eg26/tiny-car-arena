@@ -573,122 +573,39 @@ class DesertCommandGame {
         });
     }
 
-        findNearestEnemy(x, y, range, myTeam) {
+            findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
-        for (let i = 0; i  0) {
+        for (let i = 0; allEntities.length > i; i++) {
+            const entity = allEntities[i];
+            if (entity.team !== myTeam && entity.hp > 0) {
                 const d = Math.hypot(entity.x - x, entity.y - y);
-                if (d  b.hp > 0);
+                if (minDist > d) {
+                    minDist = d;
+                    nearest = entity;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    update() {
+        for (let i = 0; this.buildings.length > i; i++) this.buildings[i].update(this);
+        for (let i = 0; this.units.length > i; i++) this.units[i].update(this);
+        for (let i = 0; this.projectiles.length > i; i++) this.projectiles[i].update(this);
+
+        this.buildings = this.buildings.filter(b => b.hp > 0);
         this.units = this.units.filter(u => u.hp > 0);
         this.projectiles = this.projectiles.filter(p => p.active);
 
-        for (let i = 0; i < this.explosions.length; i++) {
+        for (let i = 0; this.explosions.length > i; i++) {
             this.explosions[i].radius += 1.8;
             this.explosions[i].alpha -= 0.05;
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
 
-
-    drawTerrain() {
-        this.ctx.fillStyle = '#cfa96e';
-        this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
-
-        this.ctx.strokeStyle = 'rgba(120, 85, 42, 0.25)';
-        this.ctx.lineWidth = 1;
-        for (let x = 0; x <= GAME_CONFIG.mapWidth; x += 100) {
-            this.ctx.beginPath();
-            this.ctx.moveTo(x, 0);
-            this.ctx.lineTo(x, GAME_CONFIG.mapHeight);
-            this.ctx.stroke();
-        }
-        for (let y = 0; y <= GAME_CONFIG.mapHeight; y += 100) {
-            this.ctx.beginPath();
-            this.ctx.moveTo(0, y);
-            this.ctx.lineTo(GAME_CONFIG.mapWidth, y);
-            this.ctx.stroke();
-        }
-
-        for (let i = 0; i < this.crystalFields.length; i++) {
-            this.crystalFields[i].draw(this.ctx);
-        }
-    }
-
-    drawMinimap() {
-        const mw = this.minimap.width;
-        const mh = this.minimap.height;
-        const scaleX = mw / GAME_CONFIG.mapWidth;
-        const scaleY = mh / GAME_CONFIG.mapHeight;
-
-        this.miniCtx.fillStyle = '#0f172a';
-        this.miniCtx.fillRect(0, 0, mw, mh);
-
-        this.crystalFields.forEach(f => {
-            if (f.amount > 0) {
-                this.miniCtx.fillStyle = '#f59e0b';
-                this.miniCtx.fillRect(f.x * scaleX - 2, f.y * scaleY - 2, 4, 4);
-            }
-        });
-
-        const all = this.buildings.concat(this.units);
-        for (let i = 0; i < all.length; i++) {
-            const e = all[i];
-            this.miniCtx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#ef4444';
-            const dotSize = e instanceof Building ? 5 : 3;
-            this.miniCtx.fillRect(e.x * scaleX - dotSize / 2, e.y * scaleY - dotSize / 2, dotSize, dotSize);
-        }
-
-        const usableW = this.canvas.width - this.getSidebarWidth();
-        this.miniCtx.strokeStyle = '#ffffff';
-        this.miniCtx.lineWidth = 1.2;
-        this.miniCtx.strokeRect(
-            this.camera.x * scaleX,
-            this.camera.y * scaleY,
-            (usableW / this.camera.zoom) * scaleX,
-            (this.canvas.height / this.camera.zoom) * scaleY
-        );
-    }
-
-    draw() {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        this.ctx.save();
-        this.ctx.scale(this.camera.zoom, this.camera.zoom);
-        this.ctx.translate(-this.camera.x, -this.camera.y);
-
-        this.drawTerrain();
-        for (let i = 0; i < this.buildings.length; i++) this.buildings[i].draw(this.ctx);
-
-        for (let i = 0; i < this.units.length; i++) {
-            if (this.units[i].type !== 'aircraft') this.units[i].draw(this.ctx);
-        }
-        for (let i = 0; i < this.units.length; i++) {
-            if (this.units[i].type === 'aircraft') this.units[i].draw(this.ctx);
-        }
-
-        for (let i = 0; i < this.projectiles.length; i++) this.projectiles[i].draw(this.ctx);
-
-        const activeTargets = new Set();
-        this.units.forEach(u => {
-            if (u.team === 'blue' && u.selected && u.forcedTarget && u.forcedTarget.hp > 0) {
-                activeTargets.add(u.forcedTarget);
-            }
-        });
-        activeTargets.forEach(t => {
-            this.ctx.strokeStyle = '#ef4444';
-            this.ctx.lineWidth = 2.5;
-            this.ctx.beginPath();
-            this.ctx.arc(t.x, t.y, (t.size || 24) * 0.75, 0, Math.PI * 2);
-            this.ctx.stroke();
-        });
-
-        for (let i = 0; i < this.explosions.length; i++) {
-            const ex = this.explosions[i];
-            this.ctx.fillStyle = 'rgba(249, 115, 22, ' + ex.alpha + ')';
-            this.ctx.beginPath();
-            this.ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
-            this.ctx.fill();
-        }
 
              if (this.placingItem) {
             const sz = this.placingItem.size;
