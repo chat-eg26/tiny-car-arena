@@ -47,7 +47,7 @@ class UIManager {
 
         const faction = this.getFactionData();
         const isAr = GAME_CONFIG.lang === 'ar';
-        let items =;
+        let items = [];
         let isBuildingTab = false;
 
         if (this.activeTab === 'buildings') {
