@@ -11,6 +11,18 @@ function getSprite(filename) {
     return (cached.complete && cached.naturalWidth > 0) ? cached : null;
 }
 
+function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
+function rotateTowards(current, target, maxStep) {
+    const diff = normalizeAngle(target - current);
+    if (Math.abs(diff) <= maxStep) return target;
+    return current + Math.sign(diff) * maxStep;
+}
+
 class CrystalField {
     constructor(x, y, amount = 4000) {
         this.x = x;
@@ -56,7 +68,6 @@ class CrystalField {
         ctx.restore();
     }
 }
-
 class Building {
     constructor(x, y, data, team, faction = 'modern') {
         this.x = x;
@@ -76,17 +87,23 @@ class Building {
         this.fireRate = data.fireRate || 60;
         this.cooldown = 0;
         this.turretAngle = 0;
+        this.recoil = 0;
     }
 
     update(game) {
+        if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - 0.6);
         if (this.id === 'turret') {
             if (this.cooldown > 0) this.cooldown--;
             const target = game.findNearestEnemy(this.x, this.y, this.range, this.team);
             if (target) {
-                this.turretAngle = Math.atan2(target.y - this.y, target.x - this.x);
-                if (this.cooldown <= 0) {
-                    game.projectiles.push(new Projectile(this.x, this.y, target, this.damage, this.team, 0));
+                const desired = Math.atan2(target.y - this.y, target.x - this.x);
+                this.turretAngle = rotateTowards(this.turretAngle, desired, 0.08);
+                if (this.cooldown <= 0 && Math.abs(normalizeAngle(desired - this.turretAngle)) < 0.16) {
+                    const muzzleX = this.x + Math.cos(this.turretAngle) * (this.size * 0.48);
+                    const muzzleY = this.y + Math.sin(this.turretAngle) * (this.size * 0.48);
+                    game.projectiles.push(new Projectile(muzzleX, muzzleY, target, this.damage, this.team, 0));
                     this.cooldown = this.fireRate;
+                    this.recoil = 5;
                 }
             }
         }
@@ -105,7 +122,23 @@ class Building {
         ctx.ellipse(0, half * 0.35, half * 0.95, half * 0.55, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (sprite) {
+        if (this.id === 'turret' && this.faction === 'modern') {
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.arc(0, 0, half * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.rotate(this.turretAngle);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(4 - this.recoil, -4, half * 0.9, 8);
+            ctx.fillStyle = primary;
+            ctx.beginPath();
+            ctx.arc(0, 0, half * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (sprite) {
             ctx.drawImage(sprite, -half - 6, -half - 8, this.size + 12, this.size + 12);
         } else {
             ctx.fillStyle = '#334155';
@@ -113,19 +146,8 @@ class Building {
             ctx.strokeStyle = primary;
             ctx.lineWidth = 3;
             ctx.strokeRect(-half, -half, this.size, this.size);
-
-            if (this.id === 'turret') {
-                ctx.rotate(this.turretAngle);
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(0, -4, half + 10, 8);
-                ctx.fillStyle = primary;
-                ctx.beginPath();
-                ctx.arc(0, 0, half * 0.6, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                ctx.fillStyle = primary;
-                ctx.fillRect(-half + 10, -half + 10, this.size - 20, this.size - 20);
-            }
+            ctx.fillStyle = primary;
+            ctx.fillRect(-half + 10, -half + 10, this.size - 20, this.size - 20);
         }
 
         if (this.hp < this.maxHp) {
@@ -146,6 +168,7 @@ class Unit {
         this.id = data.id;
         this.name = data.name;
         this.type = data.type;
+        this.role = data.role || 'basic';
         this.img = data.img || null;
         this.team = team;
         this.faction = faction;
@@ -167,7 +190,18 @@ class Unit {
         this.forcedTarget = null;
         this.targetX = x;
         this.targetY = y;
+
         this.angle = 0;
+        this.hullAngle = 0;
+        this.turretAngle = 0;
+        this.currentSpeed = 0;
+        this.recoil = 0;
+        this.muzzleFlash = 0;
+        this.trackPhase = 0;
+        this.trackDist = 0;
+        this.rotorAngle = Math.random() * Math.PI * 2;
+        this.hoverPhase = Math.random() * Math.PI * 2;
+        this.pitch = 0;
 
         this.cargo = 0;
         this.maxCargo = 250;
@@ -220,9 +254,14 @@ class Unit {
             }
         }
     }
-
     update(game) {
         if (this.cooldown > 0) this.cooldown--;
+        if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - 0.55);
+        if (this.muzzleFlash > 0) this.muzzleFlash--;
+        if (this.type === 'aircraft') {
+            this.rotorAngle += 0.55;
+            this.hoverPhase += 0.08;
+        }
 
         if (this.isHarvester && !this.forcedTarget) {
             this.updateHarvester(game);
@@ -259,7 +298,7 @@ class Unit {
 
         let sepX = 0;
         let sepY = 0;
-        const minSpace = this.size * 1.1;
+        const minSpace = this.size * 1.25;
         for (let i = 0; i < game.units.length; i++) {
             const other = game.units[i];
             if (other !== this && other.hp > 0 && (other.type === 'aircraft') === (this.type === 'aircraft')) {
@@ -268,8 +307,8 @@ class Unit {
                 const dist = Math.hypot(dx, dy);
                 if (dist > 0 && dist < minSpace) {
                     const push = (minSpace - dist) / minSpace;
-                    sepX += (dx / dist) * push * 1.3;
-                    sepY += (dy / dist) * push * 1.3;
+                    sepX += (dx / dist) * push * 0.9;
+                    sepY += (dy / dist) * push * 0.9;
                 }
             }
         }
@@ -278,41 +317,97 @@ class Unit {
         const dy = this.targetY - this.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist > 4) {
-            this.angle = Math.atan2(dy, dx);
-            this.x += (dx / dist) * this.speed + sepX;
-            this.y += (dy / dist) * this.speed + sepY;
-        } else if (Math.hypot(sepX, sepY) > 0.1) {
-            this.x += sepX;
-            this.y += sepY;
+        if (this.type === 'vehicle') {
+            const isWheeled = this.id === 'buggy';
+            const hullTurnRate = isWheeled ? 0.085 : (this.id === 'harvester' ? 0.045 : 0.055);
+            if (dist > 6) {
+                const desiredHull = Math.atan2(dy, dx);
+                const angleDiff = Math.abs(normalizeAngle(desiredHull - this.hullAngle));
+                this.hullAngle = rotateTowards(this.hullAngle, desiredHull, hullTurnRate);
+                const alignFactor = isWheeled
+                    ? Math.max(0.32, Math.cos(angleDiff))
+                    : (angleDiff > 0.75 ? 0.08 : Math.max(0.2, Math.cos(angleDiff)));
+                const targetSpd = this.speed * alignFactor * Math.min(1, dist / 28);
+                this.currentSpeed += (targetSpd - this.currentSpeed) * 0.16;
+            } else {
+                this.currentSpeed *= 0.8;
+                if (this.currentSpeed < 0.03) this.currentSpeed = 0;
+            }
+            this.x += Math.cos(this.hullAngle) * this.currentSpeed + sepX * 0.5;
+            this.y += Math.sin(this.hullAngle) * this.currentSpeed + sepY * 0.5;
+            this.angle = this.hullAngle;
+
+            if (this.currentSpeed > 0.25) {
+                this.trackPhase += this.currentSpeed * 0.8;
+                this.trackDist += this.currentSpeed;
+                if (this.trackDist >= 7 && game.addTrackMark) {
+                    this.trackDist = 0;
+                    game.addTrackMark(this.x, this.y, this.hullAngle, this.size, isWheeled);
+                }
+            }
+        } else if (this.type === 'aircraft') {
+            if (dist > 6) {
+                const desiredHeading = Math.atan2(dy, dx);
+                this.hullAngle = rotateTowards(this.hullAngle, desiredHeading, 0.075);
+                const targetSpd = this.speed * Math.min(1, dist / 45);
+                this.currentSpeed += (targetSpd - this.currentSpeed) * 0.1;
+            } else {
+                this.currentSpeed *= 0.9;
+            }
+            this.pitch = (this.currentSpeed / this.speed) * 0.14;
+            this.x += Math.cos(this.hullAngle) * this.currentSpeed + sepX * 0.6;
+            this.y += Math.sin(this.hullAngle) * this.currentSpeed + sepY * 0.6;
+            this.angle = this.hullAngle;
+        } else {
+            if (dist > 4) {
+                this.hullAngle = Math.atan2(dy, dx);
+                this.angle = this.hullAngle;
+                this.x += (dx / dist) * this.speed + sepX;
+                this.y += (dy / dist) * this.speed + sepY;
+            } else if (Math.hypot(sepX, sepY) > 0.1) {
+                this.x += sepX;
+                this.y += sepY;
+            }
         }
 
         this.x = Math.max(25, Math.min(GAME_CONFIG.mapWidth - 25, this.x));
         this.y = Math.max(25, Math.min(GAME_CONFIG.mapHeight - 25, this.y));
 
+        let enemy = null;
         if (!this.ceasefire && this.damage > 0) {
-            let enemy = null;
             if (this.forcedTarget && Math.hypot(this.forcedTarget.x - this.x, this.forcedTarget.y - this.y) <= this.range) {
                 enemy = this.forcedTarget;
             } else {
                 enemy = game.findNearestEnemy(this.x, this.y, this.range, this.team);
             }
+        }
 
-            if (enemy) {
-                this.angle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
-                if (this.cooldown <= 0) {
-                    let finalDmg = this.damage;
-                    if (enemy.type === 'vehicle' && this.vsArmorMult > 1) {
-                        finalDmg = Math.round(finalDmg * this.vsArmorMult);
-                    }
-                    game.projectiles.push(new Projectile(this.x, this.y, enemy, finalDmg, this.team, this.splash));
-                    this.cooldown = this.fireRate;
+        const turretTurnRate = this.id === 'buggy' ? 0.14 : 0.085;
+        if (enemy) {
+            const aimAngle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+            this.turretAngle = rotateTowards(this.turretAngle, aimAngle, turretTurnRate);
+            this.angle = this.turretAngle;
+
+            if (this.cooldown <= 0 && Math.abs(normalizeAngle(aimAngle - this.turretAngle)) < 0.18) {
+                let finalDmg = this.damage;
+                if (enemy.type === 'vehicle' && this.vsArmorMult > 1) {
+                    finalDmg = Math.round(finalDmg * this.vsArmorMult);
                 }
+                const muzzleDist = this.size * 0.68;
+                const muzzleX = this.x + Math.cos(this.turretAngle) * muzzleDist;
+                const muzzleY = this.y + Math.sin(this.turretAngle) * muzzleDist;
+                game.projectiles.push(new Projectile(muzzleX, muzzleY, enemy, finalDmg, this.team, this.splash));
+                this.cooldown = this.fireRate;
+                this.recoil = this.id === 'tank' ? 7 : (this.id === 'mlrs' ? 5 : 3);
+                this.muzzleFlash = 4;
             }
+        } else {
+            this.turretAngle = rotateTowards(this.turretAngle, this.hullAngle, turretTurnRate * 0.75);
         }
     }
     draw(ctx) {
         const primary = this.team === 'blue' ? '#3b82f6' : '#ef4444';
+        const darkAccent = this.team === 'blue' ? '#1d4ed8' : '#991b1b';
         const sprite = getSprite(this.img);
 
         ctx.save();
@@ -322,64 +417,164 @@ class Unit {
             ctx.strokeStyle = '#4ade80';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.ellipse(0, 6, this.size * 0.85, this.size * 0.55, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 4, this.size * 0.88, this.size * 0.62, 0, 0, Math.PI * 2);
             ctx.stroke();
         }
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-        ctx.beginPath();
-        const shadowOffset = this.type === 'aircraft' ? 18 : 5;
-        ctx.ellipse(0, shadowOffset, this.size * 0.55, this.size * 0.35, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (this.type === 'aircraft') {
+            const altitude = 34 + Math.sin(this.hoverPhase) * 3.5;
 
-              if (sprite) {
-            const movingLeft = Math.cos(this.angle) < -0.1;
-            if (movingLeft) {
-                ctx.scale(-1, 1);
+            ctx.save();
+            ctx.translate(26, 38);
+            ctx.rotate(this.hullAngle);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, this.size * 0.55, this.size * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(-this.size * 0.85, -3, this.size * 0.5, 6);
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(0, -altitude);
+            ctx.scale(1.16 - this.pitch * 0.2, 1.16);
+            ctx.rotate(this.hullAngle);
+
+            ctx.fillStyle = darkAccent;
+            ctx.fillRect(-this.size * 0.72, -3.5, this.size * 0.55, 7);
+            ctx.fillRect(-this.size * 0.72, -11, 5, 22);
+            ctx.fillStyle = primary;
+            ctx.fillRect(-6, -this.size * 0.42, 11, this.size * 0.84);
+
+            ctx.fillStyle = darkAccent;
+            ctx.beginPath();
+            ctx.ellipse(2, 0, this.size * 0.42, this.size * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.ellipse(this.size * 0.2, 0, this.size * 0.16, this.size * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.rotate(this.rotorAngle);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+            ctx.beginPath();
+            ctx.arc(0, 0, this.size * 0.78, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-this.size * 0.78, 0);
+            ctx.lineTo(this.size * 0.78, 0);
+            ctx.moveTo(0, -this.size * 0.78);
+            ctx.lineTo(0, this.size * 0.78);
+            ctx.stroke();
+            ctx.restore();
+        } else if (this.faction === 'modern' && this.type === 'vehicle') {
+            const len = this.size * 1.18;
+            const wid = this.size * 0.82;
+
+            ctx.save();
+            ctx.rotate(this.hullAngle);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillRect(-len * 0.48 + 3, -wid * 0.48 + 4, len * 0.96, wid * 0.96);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-len * 0.5, -wid * 0.5, len, wid * 0.22);
+            ctx.fillRect(-len * 0.5, wid * 0.28, len, wid * 0.22);
+
+            if (this.id !== 'buggy') {
+                ctx.fillStyle = '#475569';
+                const step = 6;
+                const offset = this.trackPhase % step;
+                for (let tx = -len * 0.48 + offset; tx < len * 0.46; tx += step) {
+                    ctx.fillRect(tx, -wid * 0.49, 2.5, wid * 0.2);
+                    ctx.fillRect(tx, wid * 0.29, 2.5, wid * 0.2);
+                }
             }
-            const tilt = Math.sin(this.angle) * 0.28;
-            ctx.rotate(tilt);
 
-            const drawSz = this.size * 1.75;
-            ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
-        }
+            ctx.fillStyle = darkAccent;
+            ctx.fillRect(-len * 0.45, -wid * 0.33, len * 0.9, wid * 0.66);
+            ctx.fillStyle = primary;
+            ctx.fillRect(-len * 0.38, -wid * 0.26, len * 0.76, wid * 0.52);
 
-        else {
-            ctx.rotate(this.angle);
-            if (this.type === 'infantry') {
+            if (this.id === 'harvester') {
+                const fillRatio = this.cargo / this.maxCargo;
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-len * 0.36, -wid * 0.22, len * 0.45, wid * 0.44);
+                if (fillRatio > 0) {
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(-len * 0.34, -wid * 0.2, len * 0.41 * fillRatio, wid * 0.4);
+                }
+                ctx.fillStyle = '#eab308';
+                ctx.fillRect(len * 0.4, -wid * 0.36, 6, wid * 0.72);
+            }
+            ctx.restore();
+
+            if (!this.isHarvester) {
+                ctx.save();
+                ctx.rotate(this.turretAngle);
+                ctx.fillStyle = '#0f172a';
+                const barrelW = this.id === 'buggy' ? 3.5 : (this.id === 'mlrs' ? 12 : 6);
+                ctx.fillRect(2 - this.recoil, -barrelW / 2, len * 0.66, barrelW);
+
+                if (this.muzzleFlash > 0) {
+                    ctx.fillStyle = '#fde047';
+                    ctx.beginPath();
+                    ctx.arc(len * 0.7 - this.recoil, 0, 6.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = darkAccent;
+                ctx.beginPath();
+                ctx.arc(0, 0, wid * 0.28, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = primary;
+                ctx.beginPath();
+                ctx.arc(-1, 0, wid * 0.17, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        } else {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(0, 5, this.size * 0.55, this.size * 0.35, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (sprite) {
+                const movingLeft = Math.cos(this.angle) < -0.1;
+                if (movingLeft) ctx.scale(-1, 1);
+                ctx.rotate(Math.sin(this.angle) * 0.28);
+                const drawSz = this.size * 1.75;
+                ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+            } else {
+                ctx.rotate(this.angle);
                 ctx.fillStyle = primary;
                 ctx.beginPath();
                 ctx.arc(0, 0, this.size * 0.45, 0, Math.PI * 2);
                 ctx.fill();
-            } else {
-                const w = this.size;
-                const h = this.size * 0.72;
-                ctx.fillStyle = primary;
-                ctx.fillRect(-w / 2, -h / 2, w, h);
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(0, -2, w * 0.65, 4);
             }
         }
 
         ctx.restore();
 
+        const barY = this.type === 'aircraft' ? this.size + 36 : this.size + 4;
+
         if (this.isHarvester && this.cargo > 0) {
             ctx.fillStyle = '#fbbf24';
-            ctx.fillRect(this.x - 12, this.y - this.size - 8, 24 * (this.cargo / this.maxCargo), 3);
+            ctx.fillRect(this.x - 12, this.y - barY - 4, 24 * (this.cargo / this.maxCargo), 3);
         }
 
         if (this.ceasefire && this.team === 'blue') {
             ctx.fillStyle = '#f59e0b';
             ctx.beginPath();
-            ctx.arc(this.x, this.y - this.size - 8, 4, 0, Math.PI * 2);
+            ctx.arc(this.x, this.y - barY - 4, 4, 0, Math.PI * 2);
             ctx.fill();
         }
 
         if (this.hp < this.maxHp) {
             ctx.fillStyle = '#000';
-            ctx.fillRect(this.x - 14, this.y - this.size - 4, 28, 3.5);
+            ctx.fillRect(this.x - 14, this.y - barY, 28, 3.5);
             ctx.fillStyle = this.team === 'blue' ? '#22c55e' : '#ef4444';
-            ctx.fillRect(this.x - 14, this.y - this.size - 4, 28 * (this.hp / this.maxHp), 3.5);
+            ctx.fillRect(this.x - 14, this.y - barY, 28 * (this.hp / this.maxHp), 3.5);
         }
     }
 }
