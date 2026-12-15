@@ -15,6 +15,7 @@ class DesertCommandGame {
         this.projectiles = [];
         this.explosions = [];
         this.crystalFields = [];
+        this.trackMarks = [];
 
         this.placingItem = null;
         this.previewPos = { x: 0, y: 0 };
@@ -45,7 +46,6 @@ class DesertCommandGame {
         this.bindInputs();
         this.loop();
     }
-
     getSidebarWidth() {
         const sb = document.getElementById('right-sidebar');
         return sb ? sb.offsetWidth : 178;
@@ -141,7 +141,6 @@ class DesertCommandGame {
         }
         return null;
     }
-
     bindInputs() {
         window.addEventListener('resize', () => this.resize());
         this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -236,7 +235,6 @@ class DesertCommandGame {
                 this.ui.updateSelectionUI();
                 return;
             }
-
             if (this.boxSelectMode) {
                 this.isBoxDragging = true;
                 this.boxStart = { x: world.x, y: world.y };
@@ -340,7 +338,6 @@ class DesertCommandGame {
         this.canvas.addEventListener('pointerup', endPointer);
         this.canvas.addEventListener('pointercancel', endPointer);
     }
-
     findBlueBuildingAt(worldX, worldY) {
         for (let i = this.buildings.length - 1; i >= 0; i--) {
             const b = this.buildings[i];
@@ -417,7 +414,6 @@ class DesertCommandGame {
         this.ui.hideModeBanner();
         this.ui.updateStats();
     }
-
     toggleSellMode() {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
         if (this.sellMode) {
@@ -515,7 +511,6 @@ class DesertCommandGame {
         this.ui.updateSelectionUI();
         this.ui.showToast(nextState ? t.ceasefireOn : t.ceasefireOff, 'info');
     }
-
     trainUnit(item) {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
         const spawnBuilding = this.buildings.find(b => b.team === 'blue' && b.id === item.reqBuilding);
@@ -573,7 +568,7 @@ class DesertCommandGame {
         });
     }
 
-            findNearestEnemy(x, y, range, myTeam) {
+    findNearestEnemy(x, y, range, myTeam) {
         let nearest = null;
         let minDist = range;
         const allEntities = this.units.concat(this.buildings);
@@ -590,6 +585,19 @@ class DesertCommandGame {
         return nearest;
     }
 
+    addTrackMark(x, y, angle, size, isWheeled) {
+        const halfOffset = size * 0.32;
+        const perpX = -Math.sin(angle) * halfOffset;
+        const perpY = Math.cos(angle) * halfOffset;
+        this.trackMarks.push(
+            { x: x + perpX, y: y + perpY, angle, alpha: 0.34, w: isWheeled ? 4 : 6, h: isWheeled ? 2.5 : 4.5 },
+            { x: x - perpX, y: y - perpY, angle, alpha: 0.34, w: isWheeled ? 4 : 6, h: isWheeled ? 2.5 : 4.5 }
+        );
+        if (this.trackMarks.length > 500) {
+            this.trackMarks.splice(0, this.trackMarks.length - 500);
+        }
+    }
+
     update() {
         for (let i = 0; this.buildings.length > i; i++) this.buildings[i].update(this);
         for (let i = 0; this.units.length > i; i++) this.units[i].update(this);
@@ -599,13 +607,17 @@ class DesertCommandGame {
         this.units = this.units.filter(u => u.hp > 0);
         this.projectiles = this.projectiles.filter(p => p.active);
 
+        for (let i = 0; i < this.trackMarks.length; i++) {
+            this.trackMarks[i].alpha -= 0.0018;
+        }
+        this.trackMarks = this.trackMarks.filter(t => t.alpha > 0.01);
+
         for (let i = 0; this.explosions.length > i; i++) {
             this.explosions[i].radius += 1.8;
             this.explosions[i].alpha -= 0.05;
         }
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
-
     drawTerrain() {
         this.ctx.fillStyle = '#cfa96e';
         this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
@@ -672,6 +684,17 @@ class DesertCommandGame {
         this.ctx.translate(-this.camera.x, -this.camera.y);
 
         this.drawTerrain();
+
+        for (let i = 0; i < this.trackMarks.length; i++) {
+            const tm = this.trackMarks[i];
+            this.ctx.save();
+            this.ctx.translate(tm.x, tm.y);
+            this.ctx.rotate(tm.angle);
+            this.ctx.fillStyle = 'rgba(92, 62, 28, ' + tm.alpha + ')';
+            this.ctx.fillRect(-tm.w / 2, -tm.h / 2, tm.w, tm.h);
+            this.ctx.restore();
+        }
+
         for (let i = 0; this.buildings.length > i; i++) this.buildings[i].draw(this.ctx);
 
         for (let i = 0; this.units.length > i; i++) {
@@ -705,7 +728,7 @@ class DesertCommandGame {
             this.ctx.fill();
         }
 
-             if (this.placingItem) {
+        if (this.placingItem) {
             const sz = this.placingItem.size;
             const valid = this.isValidPlacement(this.previewPos.x, this.previewPos.y, sz);
             this.ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.38)' : 'rgba(239, 68, 68, 0.45)';
