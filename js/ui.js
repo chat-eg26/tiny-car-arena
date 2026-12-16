@@ -52,9 +52,10 @@ class UIManager {
 
         const credSel = document.getElementById('select-credits');
         if (credSel) {
-            const amounts = Array.isArray(GAME_CONFIG.creditOptions) && GAME_CONFIG.creditOptions.length > 0
+              const amounts = Array.isArray(GAME_CONFIG.creditOptions) && GAME_CONFIG.creditOptions.length > 0
                 ? GAME_CONFIG.creditOptions
-                :;
+                : Array.of(2500, 5000, 10000, 20000);
+
             credSel.innerHTML = '';
             amounts.forEach(val => {
                 const opt = document.createElement('option');
@@ -166,6 +167,123 @@ class UIManager {
             document.exitFullscreen().catch(() => {});
         }
     }
+        bindUIEvents() {
+        const onFirstGesture = () => {
+            this.enterLandscapeFullscreen();
+            window.removeEventListener('pointerdown', onFirstGesture);
+        };
+        window.addEventListener('pointerdown', onFirstGesture, { once: true });
+
+        const btnVsAI = document.getElementById('btn-mode-ai');
+        if (btnVsAI) {
+            btnVsAI.onclick = () => {
+                this.enterLandscapeFullscreen();
+                const startScreen = document.getElementById('start-screen');
+                const aiScreen = document.getElementById('ai-setup-screen');
+                if (startScreen) startScreen.classList.add('hidden');
+                if (aiScreen) aiScreen.classList.remove('hidden');
+                this.populateSetupOptions();
+            };
+        }
+
+        const btnOnline = document.getElementById('btn-mode-online');
+        if (btnOnline) {
+            btnOnline.onclick = () => {
+                const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
+                this.showToast(t.onlineSoonMsg, 'info');
+            };
+        }
+
+        const btnBack = document.getElementById('btn-setup-back');
+        if (btnBack) {
+            btnBack.onclick = () => {
+                const startScreen = document.getElementById('start-screen');
+                const aiScreen = document.getElementById('ai-setup-screen');
+                if (aiScreen) aiScreen.classList.add('hidden');
+                if (startScreen) startScreen.classList.remove('hidden');
+            };
+        }
+
+        const btnStart = document.getElementById('btn-start-match');
+        if (btnStart) {
+            btnStart.onclick = () => {
+                this.enterLandscapeFullscreen();
+                const diffSel = document.getElementById('select-difficulty');
+                const mapSel = document.getElementById('select-map');
+                const credSel = document.getElementById('select-credits');
+                if (diffSel) GAME_CONFIG.aiDifficulty = diffSel.value;
+                if (mapSel) GAME_CONFIG.selectedMap = mapSel.value;
+                if (credSel) GAME_CONFIG.startingCredits = parseInt(credSel.value, 10) || 5000;
+
+                const aiScreen = document.getElementById('ai-setup-screen');
+                if (aiScreen) aiScreen.classList.add('hidden');
+                if (this.game.startMatch) this.game.startMatch();
+            };
+        }
+
+        document.querySelectorAll('.side-tab').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.side-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.activeTab = btn.dataset.tab;
+                this.renderSidebarGrid();
+            };
+        });
+
+        const btnSettings = document.getElementById('btn-settings');
+        if (btnSettings) {
+            btnSettings.onclick = () => {
+                document.getElementById('settings-modal').classList.remove('hidden');
+            };
+        }
+        const btnCloseSettings = document.getElementById('btn-close-settings');
+        if (btnCloseSettings) {
+            btnCloseSettings.onclick = () => {
+                document.getElementById('settings-modal').classList.add('hidden');
+            };
+        }
+        const settingsModal = document.getElementById('settings-modal');
+        if (settingsModal) {
+            settingsModal.onclick = (e) => {
+                if (e.target.id === 'settings-modal') {
+                    settingsModal.classList.add('hidden');
+                }
+            };
+        }
+
+        const selFaction = document.getElementById('select-faction');
+        if (selFaction) {
+            selFaction.onchange = (e) => {
+                GAME_CONFIG.playerFaction = e.target.value;
+                this.renderSidebarGrid();
+            };
+        }
+
+        const btnLang = document.getElementById('btn-lang');
+        if (btnLang) {
+            btnLang.onclick = () => {
+                GAME_CONFIG.lang = GAME_CONFIG.lang === 'en' ? 'ar' : 'en';
+                this.applyLanguage();
+            };
+        }
+
+        const bind = (id, fn) => {
+            const el = document.getElementById(id);
+            if (el) el.onclick = fn;
+        };
+        bind('btn-fullscreen', () => this.toggleFullscreen());
+        bind('btn-hq-focus', () => this.game.focusOnHQ());
+        bind('btn-sell', () => this.game.toggleSellMode());
+        bind('btn-repair', () => this.game.toggleRepairMode());
+        bind('btn-cancel-mode', () => this.game.cancelActiveModes());
+        bind('btn-clear-selection', () => this.game.clearSelection());
+        bind('btn-box-select', () => this.game.toggleBoxSelectMode());
+        bind('btn-select-all', () => this.game.selectAllUnits());
+        bind('btn-attack', () => this.game.commandAttackNearest());
+        bind('btn-ceasefire', () => this.game.toggleCeasefire());
+        bind('btn-hold', () => this.game.commandHold());
+    }
+
     setText(id, val) {
         const el = document.getElementById(id);
         if (el && val !== undefined) el.innerText = val;
