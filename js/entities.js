@@ -482,6 +482,7 @@ class Unit {
             const len = this.size * 1.18;
             const wid = this.size * 0.82;
             const drawSz = this.size * 1.65;
+            const spriteAngleOffset = -Math.PI * 0.75;
 
             ctx.save();
             ctx.rotate(this.hullAngle);
@@ -492,22 +493,14 @@ class Unit {
             ctx.fill();
 
             if (sprite) {
+                ctx.save();
+                ctx.rotate(spriteAngleOffset);
                 ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+                ctx.restore();
             } else {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(-len * 0.5, -wid * 0.5, len, wid * 0.22);
                 ctx.fillRect(-len * 0.5, wid * 0.28, len, wid * 0.22);
-
-                if (this.id !== 'buggy') {
-                    ctx.fillStyle = '#475569';
-                    const step = 6;
-                    const offset = this.trackPhase % step;
-                    for (let tx = -len * 0.48 + offset; tx < len * 0.46; tx += step) {
-                        ctx.fillRect(tx, -wid * 0.49, 2.5, wid * 0.2);
-                        ctx.fillRect(tx, wid * 0.29, 2.5, wid * 0.2);
-                    }
-                }
-
                 ctx.fillStyle = darkAccent;
                 ctx.fillRect(-len * 0.45, -wid * 0.33, len * 0.9, wid * 0.66);
                 ctx.fillStyle = primary;
@@ -524,9 +517,26 @@ class Unit {
             if (!this.isHarvester && this.faction === 'modern') {
                 ctx.save();
                 ctx.rotate(this.turretAngle);
-                ctx.fillStyle = '#0f172a';
-                const barrelW = this.id === 'buggy' ? 3.5 : (this.id === 'mlrs' ? 12 : 5.5);
-                ctx.fillRect(2 - this.recoil, -barrelW / 2, len * 0.62, barrelW);
+
+                if (sprite) {
+                    const recoilShift = -this.recoil * 0.8;
+                    ctx.beginPath();
+                    ctx.arc(recoilShift, 0, this.size * 0.36, 0, Math.PI * 2);
+                    ctx.rect(recoilShift, -this.size * 0.14, this.size * 0.78, this.size * 0.28);
+                    ctx.clip();
+
+                    ctx.translate(recoilShift, 0);
+                    ctx.rotate(spriteAngleOffset);
+                    ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+                } else {
+                    ctx.fillStyle = '#0f172a';
+                    const barrelW = this.id === 'buggy' ? 3.5 : (this.id === 'mlrs' ? 12 : 5.5);
+                    ctx.fillRect(2 - this.recoil, -barrelW / 2, len * 0.62, barrelW);
+                    ctx.fillStyle = darkAccent;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, wid * 0.22, 0, Math.PI * 2);
+                    ctx.fill();
+                }
 
                 if (this.muzzleFlash > 0) {
                     ctx.fillStyle = '#fde047';
@@ -534,15 +544,6 @@ class Unit {
                     ctx.arc(len * 0.66 - this.recoil, 0, 6.5, 0, Math.PI * 2);
                     ctx.fill();
                 }
-
-                ctx.fillStyle = darkAccent;
-                ctx.beginPath();
-                ctx.arc(0, 0, wid * 0.22, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = primary;
-                ctx.beginPath();
-                ctx.arc(-1, 0, wid * 0.13, 0, Math.PI * 2);
-                ctx.fill();
                 ctx.restore();
             }
         } else {
