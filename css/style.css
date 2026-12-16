@@ -562,3 +562,80 @@ body, html {
     .tac-label { font-size: 8px; }
     #selection-badge { bottom: 56px; }
 }
+.overlay-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.88), rgba(2, 6, 23, 0.96));
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.overlay-screen.hidden {
+    display: none;
+}
+
+.overlay-card {
+    width: min(420px, 92vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: rgba(30, 41, 59, 0.96);
+    border: 2px solid #f59e0b;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: #f8fafc;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.overlay-card h1,
+.overlay-card h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    color: #fde047;
+}
+
+.overlay-card label {
+    text-align: start;
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-top: 4px;
+}
+
+.overlay-select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 14px;
+}
+
+.overlay-btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.overlay-btn.primary {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0f172a;
+}
+
+.overlay-btn.secondary {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+}
+
