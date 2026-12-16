@@ -3,6 +3,7 @@ class UIManager {
         this.game = game;
         this.activeTab = 'buildings';
         this.bindUIEvents();
+        this.populateSetupOptions();
         this.applyLanguage();
         this.updateStats();
     }
@@ -22,7 +23,48 @@ class UIManager {
             if (el.parentNode) el.parentNode.removeChild(el);
         }, 2200);
     }
+    populateSetupOptions() {
+        const isAr = GAME_CONFIG.lang === 'ar';
 
+        const diffSel = document.getElementById('select-difficulty');
+        if (diffSel && GAME_CONFIG.difficulties) {
+            diffSel.innerHTML = '';
+            Object.values(GAME_CONFIG.difficulties).forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.innerText = isAr ? d.nameAr : d.name;
+                if (d.id === GAME_CONFIG.aiDifficulty) opt.selected = true;
+                diffSel.appendChild(opt);
+            });
+        }
+
+        const mapSel = document.getElementById('select-map');
+        if (mapSel && GAME_CONFIG.maps) {
+            mapSel.innerHTML = '';
+            GAME_CONFIG.maps.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.innerText = isAr ? m.nameAr : m.name;
+                if (m.id === GAME_CONFIG.selectedMap) opt.selected = true;
+                mapSel.appendChild(opt);
+            });
+        }
+
+        const credSel = document.getElementById('select-credits');
+        if (credSel) {
+            const amounts = Array.isArray(GAME_CONFIG.creditOptions) && GAME_CONFIG.creditOptions.length > 0
+                ? GAME_CONFIG.creditOptions
+                :;
+            credSel.innerHTML = '';
+            amounts.forEach(val => {
+                const opt = document.createElement('option');
+                opt.value = String(val);
+                opt.innerText = `$${val}`;
+                if (val === GAME_CONFIG.startingCredits) opt.selected = true;
+                credSel.appendChild(opt);
+            });
+        }
+    }
     checkLock(item, isBuilding) {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
         if (item.reqBuilding) {
@@ -90,7 +132,6 @@ class UIManager {
             grid.appendChild(card);
         });
     }
-
     showModeBanner(text) {
         const banner = document.getElementById('mode-banner');
         const label = document.getElementById('mode-banner-text');
@@ -105,79 +146,56 @@ class UIManager {
         if (banner) banner.classList.add('hidden');
     }
 
-    toggleFullscreen() {
-        if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen().then(() => {
+    enterLandscapeFullscreen() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && docEl.requestFullscreen) {
+            docEl.requestFullscreen().then(() => {
                 if (screen.orientation && screen.orientation.lock) {
                     screen.orientation.lock('landscape').catch(() => {});
                 }
             }).catch(() => {});
-        } else {
-            document.exitFullscreen().catch(() => {});
+        } else if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
         }
     }
 
-    bindUIEvents() {
-        document.querySelectorAll('.side-tab').forEach(btn => {
-            btn.onclick = () => {
-                document.querySelectorAll('.side-tab').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                this.activeTab = btn.dataset.tab;
-                this.renderSidebarGrid();
-            };
-        });
-
-        document.getElementById('btn-settings').onclick = () => {
-            document.getElementById('settings-modal').classList.remove('hidden');
-        };
-        document.getElementById('btn-close-settings').onclick = () => {
-            document.getElementById('settings-modal').classList.add('hidden');
-        };
-        document.getElementById('settings-modal').onclick = (e) => {
-            if (e.target.id === 'settings-modal') {
-                document.getElementById('settings-modal').classList.add('hidden');
-            }
-        };
-
-        document.getElementById('select-faction').onchange = (e) => {
-            GAME_CONFIG.playerFaction = e.target.value;
-            this.renderSidebarGrid();
-        };
-
-        document.getElementById('btn-lang').onclick = () => {
-            GAME_CONFIG.lang = GAME_CONFIG.lang === 'en' ? 'ar' : 'en';
-            this.applyLanguage();
-        };
-
-        document.getElementById('btn-fullscreen').onclick = () => this.toggleFullscreen();
-        document.getElementById('btn-hq-focus').onclick = () => this.game.focusOnHQ();
-        document.getElementById('btn-sell').onclick = () => this.game.toggleSellMode();
-        document.getElementById('btn-repair').onclick = () => this.game.toggleRepairMode();
-        document.getElementById('btn-cancel-mode').onclick = () => this.game.cancelActiveModes();
-
-        document.getElementById('btn-clear-selection').onclick = () => this.game.clearSelection();
-        document.getElementById('btn-box-select').onclick = () => this.game.toggleBoxSelectMode();
-        document.getElementById('btn-select-all').onclick = () => this.game.selectAllUnits();
-        document.getElementById('btn-attack').onclick = () => this.game.commandAttackNearest();
-        document.getElementById('btn-ceasefire').onclick = () => this.game.toggleCeasefire();
-        document.getElementById('btn-hold').onclick = () => this.game.commandHold();
+    toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            this.enterLandscapeFullscreen();
+        } else if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+    setText(id, val) {
+        const el = document.getElementById(id);
+        if (el && val !== undefined) el.innerText = val;
     }
 
     applyLanguage() {
         const t = GAME_CONFIG.translations[GAME_CONFIG.lang];
-        document.getElementById('btn-lang').innerText = t.langBtn;
-        document.getElementById('txt-sell').innerText = t.sell;
-        document.getElementById('txt-repair').innerText = t.repair;
-        document.getElementById('txt-box-select').innerText = t.boxSelect;
-        document.getElementById('txt-select-all').innerText = t.selectAll;
-        document.getElementById('txt-attack').innerText = t.attack;
-        document.getElementById('txt-hold').innerText = t.hold;
-        document.getElementById('rotate-text').innerText = t.rotateMsg;
-        document.getElementById('settings-title').innerText = t.settingsTitle;
-        document.getElementById('lbl-faction').innerText = t.lblFaction;
-        document.getElementById('lbl-language').innerText = t.lblLanguage;
-        document.getElementById('lbl-fullscreen').innerText = t.lblFullscreen;
+        this.setText('btn-lang', t.langBtn);
+        this.setText('txt-sell', t.sell);
+        this.setText('txt-repair', t.repair);
+        this.setText('txt-box-select', t.boxSelect);
+        this.setText('txt-select-all', t.selectAll);
+        this.setText('txt-attack', t.attack);
+        this.setText('txt-hold', t.hold);
+        this.setText('rotate-text', t.rotateMsg);
+        this.setText('settings-title', t.settingsTitle);
+        this.setText('lbl-faction', t.lblFaction);
+        this.setText('lbl-language', t.lblLanguage);
+        this.setText('lbl-fullscreen', t.lblFullscreen);
+        this.setText('start-title', t.gameTitle);
+        this.setText('btn-mode-ai', t.btnVsAI);
+        this.setText('btn-mode-online', t.btnOnline);
+        this.setText('setup-title', t.setupTitle);
+        this.setText('lbl-difficulty', t.lblDifficulty);
+        this.setText('lbl-map', t.lblMap);
+        this.setText('lbl-credits', t.lblCredits);
+        this.setText('btn-start-match', t.btnStartMatch);
+        this.setText('btn-setup-back', t.btnBack);
 
+        this.populateSetupOptions();
         this.updateSelectionUI();
         this.renderSidebarGrid();
     }
@@ -207,9 +225,9 @@ class UIManager {
     }
 
     updateStats() {
-        document.getElementById('credits-val').innerText = this.game.credits;
-        document.getElementById('crystals-val').innerText = this.game.crystals;
-        document.getElementById('power-val').innerText = this.game.power;
+        this.setText('credits-val', this.game.credits);
+        this.setText('crystals-val', this.game.crystals);
+        this.setText('power-val', this.game.power);
 
         const powerPct = Math.max(0, Math.min(100, (this.game.power / 180) * 100));
         const fillEl = document.getElementById('power-fill');
