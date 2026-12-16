@@ -5,16 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Desert Command: Ages of War</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/style.css?v=20">
+    <link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
-        <div id="start-screen" class="overlay-screen">
-        <div class="overlay-card">
-            <h1 id="start-title">Desert Command: Ages of War</h1>
-            <button id="btn-mode-ai" class="overlay-btn primary" type="button">لعب ضد الذكاء الاصطناعي</button>
-            <button id="btn-mode-online" class="overlay-btn secondary" type="button">1 ضد 1 أونلاين (قريباً)</button>
+           <div id="start-screen" class="overlay-screen ra-shell" dir="ltr">
+        <div class="ra-radar-stage">
+            <div class="ra-radar-ring">
+                <div class="ra-radar-sweep"></div>
+                <div class="ra-emblem">
+                    <span class="ra-emblem-top">DESERT COMMAND</span>
+                    <h1 id="start-title" class="ra-emblem-main">AGES OF WAR</h1>
+                </div>
+            </div>
         </div>
+        <aside class="ra-menu-rail" dir="rtl">
+            <div class="ra-menu-header">القائمة الرئيسية</div>
+            <button id="btn-mode-ai" class="ra-btn ra-btn-hot" type="button">لعب ضد الذكاء الاصطناعي</button>
+            <button id="btn-mode-online" class="ra-btn" type="button">لعب أونلاين 1 ضد 1</button>
+            <button class="ra-btn ra-btn-slot" type="button">اختيار إضافي 1</button>
+            <button class="ra-btn ra-btn-slot" type="button">اختيار إضافي 2</button>
+            <button class="ra-btn ra-btn-slot" type="button">الإعدادات</button>
+            <button class="ra-btn ra-btn-slot ra-btn-bottom" type="button">خروج</button>
+        </aside>
     </div>
+
 
     <div id="ai-setup-screen" class="overlay-screen hidden">
         <div class="overlay-card">
