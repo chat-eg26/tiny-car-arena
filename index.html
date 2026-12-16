@@ -8,6 +8,31 @@
     <link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
+        <div id="start-screen" class="overlay-screen">
+        <div class="overlay-card">
+            <h1 id="start-title">Desert Command: Ages of War</h1>
+            <button id="btn-mode-ai" class="overlay-btn primary" type="button">لعب ضد الذكاء الاصطناعي</button>
+            <button id="btn-mode-online" class="overlay-btn secondary" type="button">1 ضد 1 أونلاين (قريباً)</button>
+        </div>
+    </div>
+
+    <div id="ai-setup-screen" class="overlay-screen hidden">
+        <div class="overlay-card">
+            <h2 id="setup-title">إعدادات مواجهة الذكاء الاصطناعي</h2>
+            <label id="lbl-difficulty" for="select-difficulty">قوة الذكاء الاصطناعي:</label>
+            <select id="select-difficulty" class="overlay-select"></select>
+
+            <label id="lbl-map" for="select-map">الخريطة:</label>
+            <select id="select-map" class="overlay-select"></select>
+
+            <label id="lbl-credits" for="select-credits">فلوس البداية:</label>
+            <select id="select-credits" class="overlay-select"></select>
+
+            <button id="btn-start-match" class="overlay-btn primary" type="button">ابدأ المعركة</button>
+            <button id="btn-setup-back" class="overlay-btn secondary" type="button">رجوع</button>
+        </div>
+    </div>
+
     <!-- شاشة إجبار الوضع الأفقي للموبايل -->
     <div id="rotate-overlay">
         <div class="rotate-box">
