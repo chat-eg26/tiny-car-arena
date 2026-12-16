@@ -182,5 +182,57 @@
     <script src="js/entities.js?v=20"></script>
     <script src="js/ui.js?v=20"></script>
     <script src="js/main.js?v=20"></script>
+        <script>
+        (function preloadAllGameAssets() {
+            const fill = document.getElementById('loading-fill');
+            const label = document.getElementById('loading-text');
+            const screen = document.getElementById('loading-screen');
+            const files = new Set();
+
+            if (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.factions) {
+                Object.values(GAME_CONFIG.factions).forEach(function (faction) {
+                    if (faction.hq && faction.hq.img) files.add(faction.hq.img);
+                    ['buildings', 'infantry', 'vehicles'].forEach(function (group) {
+                        (faction[group] || []).forEach(function (item) {
+                            if (item && item.img) files.add(item.img);
+                        });
+                    });
+                });
+            }
+
+            const list = Array.from(files);
+            const total = list.length + 1;
+            let done = 0;
+
+            function step() {
+                done += 1;
+                const pct = Math.min(100, Math.round((done / total) * 100));
+                if (fill) fill.style.width = pct + '%';
+                if (label) label.innerText = 'جاري تحميل الملفات والصور... ' + pct + '%';
+                if (done >= total && screen) {
+                    setTimeout(function () {
+                        screen.classList.add('hidden');
+                    }, 180);
+                }
+            }
+
+            if (document.readyState === 'complete') {
+                step();
+            } else {
+                window.addEventListener('load', step, { once: true });
+            }
+
+            list.forEach(function (file) {
+                const img = new Image();
+                img.onload = step;
+                img.onerror = step;
+                img.src = file;
+                if (typeof SPRITE_CACHE !== 'undefined') {
+                    SPRITE_CACHE[file] = img;
+                }
+            });
+        })();
+    </script>
+
 </body>
 </html>
