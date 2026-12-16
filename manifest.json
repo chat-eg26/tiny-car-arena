@@ -1,21 +1,9 @@
-{
-  "name": "Desert Command RTS",
-  "short_name": "Desert RTS",
-  "start_url": "./index.html",
-  "display": "fullscreen",
-  "orientation": "landscape",
-  "background_color": "#141a24",
-  "theme_color": "#141a24",
-  "icons": [
-    {
-      "src": "hq.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "hq.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
-}
+    <div id="loading-screen" class="overlay-screen ra-loading">
+        <div class="ra-loading-box">
+            <div class="ra-loading-title">DESERT COMMAND: AGES OF WAR</div>
+            <div class="ra-loading-bar">
+                <div id="loading-fill" class="ra-loading-fill"></div>
+            </div>
+            <div id="loading-text" class="ra-loading-text">جاري تحميل الملفات والصور... 0%</div>
+        </div>
+    </div>
