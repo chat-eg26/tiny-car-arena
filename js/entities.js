@@ -122,7 +122,72 @@ class Building {
         ctx.ellipse(0, half * 0.35, half * 0.95, half * 0.55, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (sprite) {
+        if (this.id === 'power_plant') {
+            const now = performance.now() * 0.001;
+            const pulse = 0.65 + 0.35 * Math.sin(now * 4.2);
+            const isBlue = this.team === 'blue';
+            const teamTrim = isBlue ? '#2563eb' : '#dc2626';
+            const glowColor = isBlue ? `rgba(56, 189, 248, ${pulse})` : `rgba(251, 146, 60, ${pulse})`;
+
+            ctx.fillStyle = '#374151';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.roundRect(-half, -half, this.size, this.size, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#4b5563';
+            ctx.fillRect(-half + 6, -half + 6, this.size - 12, this.size - 12);
+
+            ctx.fillStyle = teamTrim;
+            ctx.fillRect(-half + 6, -half + 6, this.size - 12, 5);
+            ctx.fillRect(-half + 6, half - 11, this.size - 12, 5);
+
+            const turbR = this.size * 0.19;
+            const turbX = -this.size * 0.18;
+            const turbOffsets = [-this.size * 0.17, this.size * 0.17];
+
+            turbOffsets.forEach((ty, idx) => {
+                ctx.save();
+                ctx.translate(turbX, ty);
+
+                ctx.fillStyle = '#18181b';
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, turbR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.rotate(now * (idx === 0 ? 3.2 : -3.2));
+                ctx.strokeStyle = '#9ca3af';
+                ctx.lineWidth = 3;
+                for (let b = 0; b < 4; b++) {
+                    ctx.rotate(Math.PI / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(turbR - 3, 0);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = teamTrim;
+                ctx.beginPath();
+                ctx.arc(0, 0, turbR * 0.28, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            const coilX = this.size * 0.11;
+            const coilW = this.size * 0.25;
+            const coilH = this.size * 0.13;
+            [-this.size * 0.2, 0, this.size * 0.2].forEach(cy => {
+                ctx.fillStyle = '#1f2937';
+                ctx.fillRect(coilX, cy - coilH / 2, coilW, coilH);
+                ctx.fillStyle = glowColor;
+                ctx.fillRect(coilX + 2, cy - coilH / 2 + 2, coilW - 4, coilH - 4);
+            });
+        } else if (sprite) {
             if (this.id === 'turret') ctx.rotate(this.turretAngle);
             ctx.drawImage(sprite, -half - 6, -half - 8, this.size + 12, this.size + 12);
         } else if (this.id === 'turret' && this.faction === 'modern') {
@@ -256,7 +321,6 @@ class Unit {
             }
         }
     }
-
     update(game) {
         if (this.cooldown > 0) this.cooldown--;
         if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - 0.55);
@@ -410,6 +474,7 @@ class Unit {
             this.turretAngle = rotateTowards(this.turretAngle, this.hullAngle, turretTurnRate * 0.75);
         }
     }
+
     draw(ctx) {
         const primary = this.team === 'blue' ? '#3b82f6' : '#ef4444';
         const darkAccent = this.team === 'blue' ? '#1d4ed8' : '#991b1b';
