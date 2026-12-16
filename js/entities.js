@@ -163,8 +163,28 @@ class Building {
         ctx.restore();
     }
 }
-this.walkCycle = 0;
-if (dist > 4) this.walkCycle += this.speed * 0.24;
-const legSwing = Math.sin(this.walkCycle) * (this.size * 0.3);
-ctx.fillRect(legSwing - 3, -this.size * 0.24, 6, 4);
-ctx.fillRect(-legSwing - 3, this.size * 0.2, 6, 4);
+class FieldActor {
+    constructor(px, py, spec, side, clan) {
+        this.px = px; this.py = py; this.spec = spec; this.side = side; this.clan = clan;
+        this.stride = 0; this.aimRad = 0; this.bodyRad = 0; this.haul = 0;
+    }
+}
+function tickHarvester(unit, world) {
+    const depot = world.buildings.find(b => b.team === unit.side && b.id === 'refinery' && b.hp > 0);
+    if (!depot) return;
+    if (unit.haul >= 250) { world.credits += unit.haul; unit.haul = 0; }
+}
+function tickMotion(unit, goalX, goalY, pace) {
+    const span = Math.hypot(goalX - unit.px, goalY - unit.py);
+    if (span <= 4) return;
+    unit.bodyRad = Math.atan2(goalY - unit.py, goalX - unit.px);
+    unit.stride += pace * 0.24;
+}
+function renderActor(pen, unit, art, radius) {
+    const shift = Math.sin(unit.stride) * (radius * 0.28);
+    pen.save(); pen.translate(unit.px, unit.py); pen.rotate(unit.bodyRad);
+    pen.fillRect(shift - 3, -radius * 0.22, 6, 4); pen.fillRect(-shift - 3, radius * 0.18, 6, 4);
+    pen.rotate(unit.aimRad - unit.bodyRad);
+    if (art) pen.drawImage(art, -radius * 0.85, -radius * 0.85, radius * 1.7, radius * 1.7);
+    pen.restore();
+}
