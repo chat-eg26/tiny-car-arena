@@ -23,7 +23,7 @@ const GAME_CONFIG = {
         { id: 'desert_classic', name: 'Classic Desert', nameAr: 'الصحراء الكلاسيكية', width: 2200, height: 1600, ground: '#cfa96e', grid: 'rgba(120, 85, 42, 0.25)' }
     ],
 
-    creditOptions:,
+    creditOptions: Array.of(2500, 5000, 10000, 20000),
 
     translations: {
         en: {
