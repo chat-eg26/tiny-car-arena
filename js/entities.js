@@ -479,71 +479,143 @@ class Unit {
             ctx.stroke();
             ctx.restore();
         } else if (this.type === 'vehicle') {
-            const len = this.size * 1.18;
-            const wid = this.size * 0.82;
-            const drawSz = this.size * 1.65;
-            const spriteAngleOffset = -Math.PI * 0.75;
+            const len = this.size * 1.24;
+            const wid = this.size * 0.86;
+            const isBlue = this.team === 'blue';
+            const teamTrim = isBlue ? '#2563eb' : '#dc2626';
+            const teamBright = isBlue ? '#3b82f6' : '#ef4444';
 
             ctx.save();
             ctx.rotate(this.hullAngle);
 
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
             ctx.beginPath();
-            ctx.ellipse(3, 4, len * 0.48, wid * 0.44, 0, 0, Math.PI * 2);
+            ctx.roundRect(-len * 0.5 + 4, -wid * 0.5 + 5, len, wid, 8);
             ctx.fill();
 
-            if (sprite) {
-                ctx.save();
-                ctx.rotate(spriteAngleOffset);
-                ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
-                ctx.restore();
-            } else {
-                ctx.fillStyle = '#1e293b';
-                ctx.fillRect(-len * 0.5, -wid * 0.5, len, wid * 0.22);
-                ctx.fillRect(-len * 0.5, wid * 0.28, len, wid * 0.22);
-                ctx.fillStyle = darkAccent;
-                ctx.fillRect(-len * 0.45, -wid * 0.33, len * 0.9, wid * 0.66);
-                ctx.fillStyle = primary;
-                ctx.fillRect(-len * 0.38, -wid * 0.26, len * 0.76, wid * 0.52);
+            const trackH = wid * 0.22;
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(-len * 0.5, -wid * 0.5, len, trackH);
+            ctx.fillRect(-len * 0.5, wid * 0.5 - trackH, len, trackH);
+
+            ctx.fillStyle = '#52525b';
+            const linkStep = 6;
+            const linkShift = ((this.trackPhase % linkStep) + linkStep) % linkStep;
+            for (let tx = -len * 0.48 + linkShift; tx < len * 0.46; tx += linkStep) {
+                ctx.fillRect(tx, -wid * 0.48, 3, trackH - 2);
+                ctx.fillRect(tx, wid * 0.5 - trackH + 1, 3, trackH - 2);
             }
+
+            const hullW = len * 0.9;
+            const hullH = wid * 0.62;
+            ctx.fillStyle = '#4b5563';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-hullW * 0.5, -hullH * 0.5, hullW, hullH);
+            ctx.strokeRect(-hullW * 0.5, -hullH * 0.5, hullW, hullH);
+
+            ctx.fillStyle = teamTrim;
+            ctx.fillRect(-hullW * 0.36, -hullH * 0.5, hullW * 0.78, 4.5);
+            ctx.fillRect(-hullW * 0.36, hullH * 0.5 - 4.5, hullW * 0.78, 4.5);
+            ctx.fillRect(-hullW * 0.47, -hullH * 0.34, 3.5, hullH * 0.68);
+
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(-hullW * 0.42, -hullH * 0.32, hullW * 0.2, hullH * 0.24);
+            ctx.fillRect(-hullW * 0.42, hullH * 0.08, hullW * 0.2, hullH * 0.24);
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 1;
+            for (let gy = -hullH * 0.28; gy <= -hullH * 0.12; gy += 3.5) {
+                ctx.beginPath();
+                ctx.moveTo(-hullW * 0.41, gy);
+                ctx.lineTo(-hullW * 0.23, gy);
+                ctx.moveTo(-hullW * 0.41, -gy);
+                ctx.lineTo(-hullW * 0.23, -gy);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#6b7280';
+            ctx.fillRect(hullW * 0.24, -hullH * 0.34, hullW * 0.16, hullH * 0.26);
+            ctx.fillRect(hullW * 0.24, hullH * 0.08, hullW * 0.16, hullH * 0.26);
 
             if (this.id === 'harvester' && this.cargo > 0) {
                 const fillRatio = this.cargo / this.maxCargo;
                 ctx.fillStyle = '#f59e0b';
-                ctx.fillRect(-len * 0.34, -wid * 0.2, len * 0.41 * fillRatio, wid * 0.4);
+                ctx.fillRect(-hullW * 0.34, -hullH * 0.26, hullW * 0.48 * fillRatio, hullH * 0.52);
             }
             ctx.restore();
-
             if (!this.isHarvester && this.faction === 'modern') {
                 ctx.save();
                 ctx.rotate(this.turretAngle);
 
-                if (sprite) {
-                    const recoilShift = -this.recoil * 0.8;
-                    ctx.beginPath();
-                    ctx.arc(recoilShift, 0, this.size * 0.36, 0, Math.PI * 2);
-                    ctx.rect(recoilShift, -this.size * 0.14, this.size * 0.78, this.size * 0.28);
-                    ctx.clip();
+                const rShift = -this.recoil;
+                const barrelLen = len * 0.58;
+                const barrelW = this.id === 'buggy' ? 3.5 : (this.id === 'mlrs' ? 12 : 5.5);
 
-                    ctx.translate(recoilShift, 0);
-                    ctx.rotate(spriteAngleOffset);
-                    ctx.drawImage(sprite, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
-                } else {
-                    ctx.fillStyle = '#0f172a';
-                    const barrelW = this.id === 'buggy' ? 3.5 : (this.id === 'mlrs' ? 12 : 5.5);
-                    ctx.fillRect(2 - this.recoil, -barrelW / 2, len * 0.62, barrelW);
-                    ctx.fillStyle = darkAccent;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, wid * 0.22, 0, Math.PI * 2);
-                    ctx.fill();
+                ctx.fillStyle = '#1f2937';
+                ctx.fillRect(len * 0.1 + rShift, -barrelW / 2, barrelLen, barrelW);
+                ctx.fillStyle = '#6b7280';
+                ctx.fillRect(len * 0.1 + rShift, -barrelW / 2 + 1, barrelLen * 0.85, Math.max(1.5, barrelW * 0.35));
+
+                if (this.id === 'tank') {
+                    ctx.fillStyle = '#4b5563';
+                    ctx.fillRect(len * 0.34 + rShift, -barrelW * 0.72, len * 0.12, barrelW * 1.44);
+                    ctx.fillStyle = '#374151';
+                    ctx.strokeStyle = '#111827';
+                    ctx.lineWidth = 1.2;
+                    ctx.fillRect(len * 0.64 + rShift, -barrelW * 0.85, 8, barrelW * 1.7);
+                    ctx.strokeRect(len * 0.64 + rShift, -barrelW * 0.85, 8, barrelW * 1.7);
                 }
 
                 if (this.muzzleFlash > 0) {
                     ctx.fillStyle = '#fde047';
                     ctx.beginPath();
-                    ctx.arc(len * 0.66 - this.recoil, 0, 6.5, 0, Math.PI * 2);
+                    ctx.arc(len * 0.74 + rShift, 0, 7, 0, Math.PI * 2);
                     ctx.fill();
                 }
+
+                const tR = wid * 0.31;
+                ctx.fillStyle = '#525866';
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(tR * 1.05, -tR * 0.42);
+                ctx.lineTo(tR * 1.05, tR * 0.42);
+                ctx.lineTo(tR * 0.35, tR * 0.92);
+                ctx.lineTo(-tR * 0.95, tR * 0.78);
+                ctx.lineTo(-tR * 1.12, 0);
+                ctx.lineTo(-tR * 0.95, -tR * 0.78);
+                ctx.lineTo(tR * 0.35, -tR * 0.92);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = teamBright;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(tR * 0.25, -tR * 0.38);
+                ctx.lineTo(tR * 0.72, -tR * 0.18);
+                ctx.moveTo(tR * 0.25, tR * 0.38);
+                ctx.lineTo(tR * 0.72, tR * 0.18);
+                ctx.stroke();
+
+                ctx.fillStyle = '#6b7280';
+                ctx.strokeStyle = '#1f2937';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.arc(-tR * 0.25, -tR * 0.34, tR * 0.26, 0, Math.PI * 2);
+                ctx.arc(-tR * 0.25, tR * 0.34, tR * 0.24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-tR * 0.85, -tR * 0.5);
+                ctx.lineTo(-tR * 1.35, -tR * 0.65);
+                ctx.moveTo(-tR * 0.85, tR * 0.5);
+                ctx.lineTo(-tR * 1.35, tR * 0.65);
+                ctx.stroke();
+
                 ctx.restore();
             }
         } else {
