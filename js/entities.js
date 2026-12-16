@@ -23,6 +23,34 @@ function rotateTowards(current, target, maxStep) {
     return current + Math.sign(diff) * maxStep;
 }
 
+function getTheme2027(team) {
+    const isBlue = team === 'blue';
+    return {
+        accent: isBlue ? '#38bdf8' : '#fb923c',
+        accentSoft: isBlue ? 'rgba(56, 189, 248, 0.35)' : 'rgba(251, 146, 60, 0.35)',
+        accentGlow: isBlue ? 'rgba(56, 189, 248, 0.85)' : 'rgba(251, 146, 60, 0.85)',
+        accentLight: isBlue ? '#7dd3fc' : '#fdba74',
+        headlight: '#e0f2fe',
+        taillight: isBlue ? '#f97316' : '#fde047',
+        padTop: '#1e293b',
+        padBottom: '#0f172a',
+        rampTop: '#334155',
+        rampMid: '#1e293b',
+        rampBottom: '#0f172a',
+        rampBorder: '#475569',
+        archStops: ['#475569', '#cbd5e1', '#64748b', '#1e293b', '#0f172a'],
+        rib: '#334155',
+        skylightFill: isBlue ? 'rgba(14, 165, 233, 0.28)' : 'rgba(249, 115, 22, 0.28)',
+        trackBg: '#0f172a',
+        trackLink: '#334155',
+        hullStops: ['#334155', '#475569', '#1e293b'],
+        barrel: '#1e293b',
+        turretStops: ['#64748b', '#334155', '#0f172a'],
+        outline: '#0f172a',
+        outlineDark: '#020617',
+        shadow: 'rgba(0, 0, 0, 0.46)'
+    };
+}
 class CrystalField {
     constructor(x, y, amount = 4000) {
         this.x = x;
@@ -68,6 +96,7 @@ class CrystalField {
         ctx.restore();
     }
 }
+
 class Building {
     constructor(x, y, data, team, faction = 'modern') {
         this.x = x;
@@ -108,7 +137,6 @@ class Building {
             }
         }
     }
-
     draw(ctx) {
         const half = this.size / 2;
         const primary = this.team === 'blue' ? '#2563eb' : '#dc2626';
@@ -125,68 +153,218 @@ class Building {
         if (this.id === 'power_plant') {
             const now = performance.now() * 0.001;
             const pulse = 0.65 + 0.35 * Math.sin(now * 4.2);
-            const isBlue = this.team === 'blue';
-            const teamTrim = isBlue ? '#2563eb' : '#dc2626';
-            const glowColor = isBlue ? `rgba(56, 189, 248, ${pulse})` : `rgba(251, 146, 60, ${pulse})`;
+            const th = getTheme2027(this.team);
+            const sc = this.size / 150;
 
-            ctx.fillStyle = '#374151';
-            ctx.strokeStyle = '#111827';
-            ctx.lineWidth = 2.4;
+            ctx.save();
+            ctx.scale(sc, sc);
+
+            ctx.fillStyle = th.padBottom;
+            ctx.strokeStyle = th.accentSoft;
+            ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.roundRect(-half, -half, this.size, this.size, 9);
+            ctx.moveTo(-58, -68);
+            ctx.lineTo(58, -68);
+            ctx.lineTo(74, -46);
+            ctx.lineTo(74, 46);
+            ctx.lineTo(58, 68);
+            ctx.lineTo(-58, 68);
+            ctx.lineTo(-74, 46);
+            ctx.lineTo(-74, -46);
+            ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#4b5563';
-            ctx.fillRect(-half + 6, -half + 6, this.size - 12, this.size - 12);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(-48, 56, 96, 7);
+            ctx.fillStyle = '#111827';
+            for (let sx = -44; sx < 44; sx += 12) {
+                ctx.fillRect(sx, 56, 5, 7);
+            }
 
-            ctx.fillStyle = teamTrim;
-            ctx.fillRect(-half + 6, -half + 6, this.size - 12, 5);
-            ctx.fillRect(-half + 6, half - 11, this.size - 12, 5);
-
-            const turbR = this.size * 0.19;
-            const turbX = -this.size * 0.18;
-            const turbOffsets = [-this.size * 0.17, this.size * 0.17];
-
-            turbOffsets.forEach((ty, idx) => {
-                ctx.save();
-                ctx.translate(turbX, ty);
-
-                ctx.fillStyle = '#18181b';
-                ctx.strokeStyle = '#111827';
+            [[-46, -42], [6, -50]].forEach(([cx, cy], idx) => {
+                ctx.fillStyle = '#334155';
+                ctx.strokeStyle = th.outlineDark;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(0, 0, turbR, 0, Math.PI * 2);
+                ctx.arc(cx, cy, 16, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.rotate(now * (idx === 0 ? 3.2 : -3.2));
-                ctx.strokeStyle = '#9ca3af';
-                ctx.lineWidth = 3;
-                for (let b = 0; b < 4; b++) {
-                    ctx.rotate(Math.PI / 2);
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                const drift = (now * 14 + idx * 9) % 18;
+                ctx.globalAlpha = Math.max(0, 0.35 - drift * 0.018);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.arc(cx - drift * 0.3, cy - drift, 7 + drift * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            [[-22, 6, 25], [30, -14, 28]].forEach(([rx, ry, rr]) => {
+                const shell = ctx.createRadialGradient(rx - 6, ry - 6, 3, rx, ry, rr);
+                shell.addColorStop(0, '#94a3b8');
+                shell.addColorStop(0.65, '#334155');
+                shell.addColorStop(1, '#0f172a');
+                ctx.fillStyle = shell;
+                ctx.strokeStyle = th.outlineDark;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.globalAlpha = pulse;
+                const core = ctx.createRadialGradient(rx, ry, 2, rx, ry, rr * 0.58);
+                core.addColorStop(0, '#e0f2fe');
+                core.addColorStop(0.55, th.accent);
+                core.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = core;
+                ctx.beginPath();
+                ctx.arc(rx, ry, rr * 0.58, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+
+                ctx.strokeStyle = th.accentLight;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(rx, ry, rr * 0.62, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            [16, 36, 54].forEach((tx) => {
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = th.outlineDark;
+                ctx.lineWidth = 1.4;
+                ctx.fillRect(tx - 6, 22, 12, 24);
+                ctx.strokeRect(tx - 6, 22, 12, 24);
+                ctx.globalAlpha = pulse;
+                ctx.fillStyle = th.accent;
+                ctx.fillRect(tx - 3, 26, 6, 16);
+                ctx.globalAlpha = 1;
+            });
+
+            ctx.restore();
+        } else if (this.id === 'war_factory') {
+            const now = performance.now() * 0.001;
+            const pulse = 0.65 + 0.35 * Math.sin(now * 4.2);
+            const th = getTheme2027(this.team);
+            const sc = this.size / 235;
+            const axisAngle = Math.atan2(0.56, 1);
+
+            ctx.save();
+            ctx.rotate(axisAngle);
+            ctx.scale(sc, sc);
+
+            ctx.fillStyle = th.shadow;
+            ctx.beginPath();
+            ctx.roundRect(-146, -68, 290, 146, 22);
+            ctx.fill();
+
+            const padGrad = ctx.createLinearGradient(-135, -62, 130, 62);
+            padGrad.addColorStop(0, th.padTop);
+            padGrad.addColorStop(1, th.padBottom);
+            ctx.fillStyle = padGrad;
+            ctx.strokeStyle = th.accentSoft;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(-138, -62, 232, 124, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            const rampGrad = ctx.createLinearGradient(58, -42, 168, 42);
+            rampGrad.addColorStop(0, th.rampTop);
+            rampGrad.addColorStop(0.5, th.rampMid);
+            rampGrad.addColorStop(1, th.rampBottom);
+            ctx.fillStyle = rampGrad;
+            ctx.strokeStyle = th.rampBorder;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(58, -44);
+            ctx.lineTo(166, -34);
+            ctx.lineTo(166, 34);
+            ctx.lineTo(58, 44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            for (let i = 0; i < 4; i++) {
+                const cx = 82 + i * 21;
+                ctx.globalAlpha = pulse;
+                ctx.strokeStyle = th.accent;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(cx - 6, -13);
+                ctx.lineTo(cx + 5, 0);
+                ctx.lineTo(cx - 6, 13);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
+            const archGrad = ctx.createLinearGradient(-115, -56, 66, 56);
+            archGrad.addColorStop(0, th.archStops[0]);
+            archGrad.addColorStop(0.32, th.archStops[1]);
+            archGrad.addColorStop(0.55, th.archStops[2]);
+            archGrad.addColorStop(0.85, th.archStops[3]);
+            archGrad.addColorStop(1, th.archStops[4]);
+            ctx.fillStyle = archGrad;
+            ctx.strokeStyle = th.outline;
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.roundRect(-118, -56, 188, 112, 34);
+            ctx.fill();
+            ctx.stroke();
+
+            for (let rx = -92; rx <= 44; rx += 22) {
+                ctx.fillStyle = th.rib;
+                ctx.fillRect(rx - 4, -55, 8, 110);
+                ctx.fillStyle = th.accent;
+                ctx.fillRect(rx - 1.5, -50, 3, 100);
+            }
+
+            ctx.fillStyle = th.skylightFill;
+            ctx.strokeStyle = th.accentLight;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-84, -18, 114, 36, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            [-104, -74].forEach((fx) => {
+                ctx.save();
+                ctx.translate(fx, -36);
+                ctx.fillStyle = th.outline;
+                ctx.beginPath();
+                ctx.arc(0, 0, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.rotate(now * 4.2);
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2.5;
+                for (let b = 0; b < 3; b++) {
+                    ctx.rotate((Math.PI * 2) / 3);
                     ctx.beginPath();
                     ctx.moveTo(0, 0);
-                    ctx.lineTo(turbR - 3, 0);
+                    ctx.lineTo(8, 0);
                     ctx.stroke();
                 }
-
-                ctx.fillStyle = teamTrim;
-                ctx.beginPath();
-                ctx.arc(0, 0, turbR * 0.28, 0, Math.PI * 2);
-                ctx.fill();
                 ctx.restore();
             });
 
-            const coilX = this.size * 0.11;
-            const coilW = this.size * 0.25;
-            const coilH = this.size * 0.13;
-            [-this.size * 0.2, 0, this.size * 0.2].forEach(cy => {
-                ctx.fillStyle = '#1f2937';
-                ctx.fillRect(coilX, cy - coilH / 2, coilW, coilH);
-                ctx.fillStyle = glowColor;
-                ctx.fillRect(coilX + 2, cy - coilH / 2 + 2, coilW - 4, coilH - 4);
-            });
+            ctx.fillStyle = th.outlineDark;
+            ctx.fillRect(54, -36, 16, 72);
+            ctx.fillStyle = th.rib;
+            ctx.strokeStyle = th.accent;
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(58, -36, 12, 18);
+            ctx.strokeRect(58, -36, 12, 18);
+            ctx.fillRect(58, 18, 12, 18);
+            ctx.strokeRect(58, 18, 12, 18);
+
+            ctx.restore();
         } else if (sprite) {
             if (this.id === 'turret') ctx.rotate(this.turretAngle);
             ctx.drawImage(sprite, -half - 6, -half - 8, this.size + 12, this.size + 12);
@@ -474,7 +652,6 @@ class Unit {
             this.turretAngle = rotateTowards(this.turretAngle, this.hullAngle, turretTurnRate * 0.75);
         }
     }
-
     draw(ctx) {
         const primary = this.team === 'blue' ? '#3b82f6' : '#ef4444';
         const darkAccent = this.team === 'blue' ? '#1d4ed8' : '#991b1b';
@@ -543,6 +720,122 @@ class Unit {
             ctx.lineTo(0, this.size * 0.78);
             ctx.stroke();
             ctx.restore();
+        } else if (this.type === 'vehicle' && this.id === 'tank') {
+            const th = getTheme2027(this.team);
+            const sc = (this.size * 1.24) / 70;
+
+            ctx.save();
+            ctx.scale(sc, sc);
+
+            ctx.save();
+            ctx.translate(6, 9);
+            ctx.rotate(this.hullAngle);
+            ctx.fillStyle = th.shadow;
+            ctx.beginPath();
+            ctx.roundRect(-36, -27, 72, 54, 9);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(this.hullAngle);
+
+            [-21, 21].forEach((ty) => {
+                ctx.fillStyle = th.trackBg;
+                ctx.beginPath();
+                ctx.roundRect(-35, ty - 7, 70, 14, 4);
+                ctx.fill();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-33, ty - 6, 66, 12);
+                ctx.clip();
+                const spacing = 10;
+                const shift = ((this.trackPhase % spacing) + spacing) % spacing;
+                ctx.fillStyle = th.trackLink;
+                for (let tx = -40 + shift; tx < 42; tx += spacing) {
+                    ctx.fillRect(tx, ty - 6, 4.5, 12);
+                }
+                ctx.restore();
+            });
+
+            const hullGrad = ctx.createLinearGradient(-32, -18, 32, 18);
+            hullGrad.addColorStop(0, th.hullStops[0]);
+            hullGrad.addColorStop(0.55, th.hullStops[1]);
+            hullGrad.addColorStop(1, th.hullStops[2]);
+            ctx.fillStyle = hullGrad;
+            ctx.strokeStyle = th.outline;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-32, -16);
+            ctx.lineTo(24, -16);
+            ctx.lineTo(35, -9);
+            ctx.lineTo(35, 9);
+            ctx.lineTo(24, 16);
+            ctx.lineTo(-32, 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = th.accent;
+            ctx.fillRect(-18, -19.5, 38, 3);
+            ctx.fillRect(-18, 16.5, 38, 3);
+
+            ctx.fillStyle = th.headlight;
+            ctx.fillRect(31, -11, 3, 4);
+            ctx.fillRect(31, 7, 3, 4);
+            ctx.fillStyle = th.taillight;
+            ctx.fillRect(-32.5, -11, 2.2, 4);
+            ctx.fillRect(-32.5, 7, 2.2, 4);
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(this.turretAngle);
+
+            ctx.fillStyle = th.barrel;
+            ctx.strokeStyle = th.outlineDark;
+            ctx.lineWidth = 1.6;
+            ctx.fillRect(10 - this.recoil, -4.2, 42, 8.4);
+            ctx.strokeRect(10 - this.recoil, -4.2, 42, 8.4);
+
+            ctx.fillStyle = th.accent;
+            ctx.fillRect(24 - this.recoil, -1.5, 22, 3);
+
+            if (this.muzzleFlash > 0) {
+                const fg = ctx.createRadialGradient(56 - this.recoil, 0, 2, 60 - this.recoil, 0, 24);
+                fg.addColorStop(0, 'rgba(224, 242, 254, 0.98)');
+                fg.addColorStop(0.5, th.accentGlow);
+                fg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath();
+                ctx.arc(59 - this.recoil, 0, 24, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const turretGrad = ctx.createLinearGradient(-18, -14, 18, 14);
+            turretGrad.addColorStop(0, th.turretStops[0]);
+            turretGrad.addColorStop(0.55, th.turretStops[1]);
+            turretGrad.addColorStop(1, th.turretStops[2]);
+            ctx.fillStyle = turretGrad;
+            ctx.strokeStyle = th.outlineDark;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-21 - this.recoil * 0.2, -10);
+            ctx.lineTo(-10 - this.recoil * 0.2, -14);
+            ctx.lineTo(14 - this.recoil * 0.2, -11);
+            ctx.lineTo(21 - this.recoil * 0.2, -5);
+            ctx.lineTo(21 - this.recoil * 0.2, 5);
+            ctx.lineTo(14 - this.recoil * 0.2, 11);
+            ctx.lineTo(-10 - this.recoil * 0.2, 14);
+            ctx.lineTo(-21 - this.recoil * 0.2, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = th.accent;
+            ctx.fillRect(5 - this.recoil * 0.2, -7.5, 5, 3);
+            ctx.restore();
+
+            ctx.restore();
         } else if (this.type === 'vehicle') {
             const len = this.size * 1.24;
             const wid = this.size * 0.86;
@@ -608,6 +901,7 @@ class Unit {
                 ctx.fillRect(-hullW * 0.34, -hullH * 0.26, hullW * 0.48 * fillRatio, hullH * 0.52);
             }
             ctx.restore();
+
             if (!this.isHarvester && this.faction === 'modern') {
                 ctx.save();
                 ctx.rotate(this.turretAngle);
@@ -620,16 +914,6 @@ class Unit {
                 ctx.fillRect(len * 0.1 + rShift, -barrelW / 2, barrelLen, barrelW);
                 ctx.fillStyle = '#6b7280';
                 ctx.fillRect(len * 0.1 + rShift, -barrelW / 2 + 1, barrelLen * 0.85, Math.max(1.5, barrelW * 0.35));
-
-                if (this.id === 'tank') {
-                    ctx.fillStyle = '#4b5563';
-                    ctx.fillRect(len * 0.34 + rShift, -barrelW * 0.72, len * 0.12, barrelW * 1.44);
-                    ctx.fillStyle = '#374151';
-                    ctx.strokeStyle = '#111827';
-                    ctx.lineWidth = 1.2;
-                    ctx.fillRect(len * 0.64 + rShift, -barrelW * 0.85, 8, barrelW * 1.7);
-                    ctx.strokeRect(len * 0.64 + rShift, -barrelW * 0.85, 8, barrelW * 1.7);
-                }
 
                 if (this.muzzleFlash > 0) {
                     ctx.fillStyle = '#fde047';
