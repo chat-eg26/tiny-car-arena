@@ -41,10 +41,16 @@ class DesertCommandGame {
         this.moveTimer = null;
 
         this.ui = new UIManager(this);
+        this.enemyIncome = 25;
+        this.groundColor = '#cfa96e';
+        this.gridColor = 'rgba(120, 85, 42, 0.25)';
+        this.incomeTimer = null;
+        this.matchStarted = false;
+
         this.resize();
-        this.initWorld();
         this.bindInputs();
         this.loop();
+
     }
     getSidebarWidth() {
         const sb = document.getElementById('right-sidebar');
@@ -57,7 +63,26 @@ class DesertCommandGame {
         this.clampCamera();
     }
 
-    initWorld() {
+        startMatch() {
+        const pickedMap = GAME_CONFIG.maps.find(m => m.id === GAME_CONFIG.selectedMap) || GAME_CONFIG.maps[0];
+        const pickedDiff = GAME_CONFIG.difficulties[GAME_CONFIG.aiDifficulty] || GAME_CONFIG.difficulties.medium;
+        GAME_CONFIG.mapWidth = pickedMap.width;
+        GAME_CONFIG.mapHeight = pickedMap.height;
+        this.groundColor = pickedMap.ground;
+        this.gridColor = pickedMap.grid;
+        this.enemyIncome = pickedDiff.enemyIncome;
+        this.credits = GAME_CONFIG.startingCredits;
+        this.enemyCredits = pickedDiff.enemyStartCredits;
+        this.camera.zoom = GAME_CONFIG.defaultZoom;
+        this.matchStarted = true;
+        this.buildings = [];
+        this.units = [];
+        this.projectiles = [];
+        this.explosions = [];
+        this.crystalFields = [];
+        this.trackMarks = [];
+        if (this.incomeTimer) clearInterval(this.incomeTimer);
+
         const playerF = GAME_CONFIG.factions[GAME_CONFIG.playerFaction];
         const enemyF = GAME_CONFIG.factions[GAME_CONFIG.enemyFaction];
 
@@ -75,11 +100,17 @@ class DesertCommandGame {
         this.units.push(new Unit(1750, 1180, enemyF.vehicles[1], 'red', GAME_CONFIG.enemyFaction));
         this.units.push(new Unit(1790, 1240, enemyF.vehicles[0], 'red', GAME_CONFIG.enemyFaction));
 
-        setInterval(() => {
+        this.incomeTimer = setInterval(() => {
             this.credits += 20;
+            this.enemyCredits += this.enemyIncome;
             this.ui.updateStats();
         }, 2500);
+
+        this.focusOnHQ();
+        this.recalculatePower();
+        this.ui.updateStats();
     }
+
 
     recalculatePower() {
         let total = GAME_CONFIG.startingPower;
@@ -108,7 +139,7 @@ class DesertCommandGame {
     }
 
     setZoom(newZoom, centerX, centerY) {
-        const clamped = Math.max(0.45, Math.min(1.8, newZoom));
+const clamped = Math.max(GAME_CONFIG.minZoom || 0.22, Math.min(GAME_CONFIG.maxZoom || 1.8, newZoom));
         const worldBefore = this.screenToWorld(centerX, centerY);
         this.camera.zoom = clamped;
         this.camera.x = worldBefore.x - centerX / this.camera.zoom;
@@ -619,7 +650,7 @@ class DesertCommandGame {
         this.explosions = this.explosions.filter(ex => ex.alpha > 0);
     }
     drawTerrain() {
-        this.ctx.fillStyle = '#cfa96e';
+        this.ctx.strokeStyle = this.gridColor || 'rgba(120, 85, 42, 0.25)';
         this.ctx.fillRect(0, 0, GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight);
 
         this.ctx.strokeStyle = 'rgba(120, 85, 42, 0.25)';
